@@ -117,6 +117,20 @@ top-down view). Example from the KITTI run:
   booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
   year={2026}
 }
+
+@inproceedings{cheng2026sr3d,
+  title={3D Aware Region Prompted Vision Language Model},
+  author={An-Chieh Cheng and Yang Fu and Yukang Chen and Zhijian Liu and Xiaolong Li and Subhashree Radhakrishnan and Song Han and Yao Lu and Jan Kautz and Pavlo Molchanov and Hongxu Yin and Xiaolong Wang and Sifei Liu},
+  booktitle={International Conference on Learning Representations},
+  year={2026},
+}
+
+@inproceedings{cheng2024spatialrgpt,
+  title={SpatialRGPT: Grounded Spatial Reasoning in Vision-Language Models},
+  author={Cheng, An-Chieh and Yin, Hongxu and Fu, Yang and Guo, Qiushan and Yang, Ruihan and Kautz, Jan and Wang, Xiaolong and Liu, Sifei},
+  booktitle={NeurIPS},
+  year={2024}
+}
 ```
 
 ## Acknowledgements
