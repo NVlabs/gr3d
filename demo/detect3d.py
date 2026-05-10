@@ -7,7 +7,7 @@ Two modes:
 
   region  — region-prompted 3D box prediction. Pass a 2D bbox in absolute
             pixel coords; the model outputs the 3D box of whatever lies
-            inside that bbox:
+            inside that bbox (category is inferred from the region):
             python demo/detect3d.py --model-path <ckpt> region --bbox 100,150,300,400
 
 Both modes default to demo/demo_image.jpg with the intrinsics provided in
@@ -93,8 +93,6 @@ def parse_args():
     p_reg = sub.add_parser("region", help="3D box prediction for a given 2D bbox")
     p_reg.add_argument("--bbox", required=True,
                        help="absolute pixel coordinates 'x1,y1,x2,y2'")
-    p_reg.add_argument("--query", default="object",
-                       help="optional category hint (default: 'object')")
 
     return p.parse_args()
 

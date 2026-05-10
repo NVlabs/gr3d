@@ -33,11 +33,11 @@ Output (3-panel: 2D / 3D rendered / top-down):
 **region** — region-prompted 3D box prediction. Give it a 2D bbox in absolute
 pixel coordinates; the model conditions on that region (via the `<mask>` token
 paired with a `Mask("bbox", ...)` media) and returns the 3D box of whatever's
-inside:
+inside — the category is inferred from the region:
 
 ```bash
 python demo/detect3d.py --model-path /path/to/cvpr-det-v0 \
-    region --bbox 245,135,370,270 --query backpack
+    region --bbox 245,135,370,270
 ```
 
 ![region mode example](assets/demo_region_backpack.jpg)
