@@ -135,7 +135,9 @@ def build_answer(args, parsed, image_size, K, input_bbox=None):
     """Reshape parsed predictions into the dict shape visualize_answer expects.
 
     For region mode, the 2D bbox is the user-supplied input (not a model
-    prediction), so we splice it onto each parsed 3D box.
+    prediction), so we splice it onto each parsed 3D box and tag the
+    instance with user_input=True (visualize_answer renders such boxes
+    in red without a label).
     """
     W, H = image_size
     image_id = os.path.splitext(os.path.basename(args.image))[0]
@@ -149,7 +151,10 @@ def build_answer(args, parsed, image_size, K, input_bbox=None):
                 "box2d_abs_xywh": [int(round(x1)), int(round(y1)),
                                     int(round(x2 - x1)), int(round(y2 - y1))],
             }
-        instances.append(_instance_from_pred(pred, image_id))
+        inst = _instance_from_pred(pred, image_id)
+        if input_bbox is not None:
+            inst["user_input"] = True
+        instances.append(inst)
     return {
         "image_id": image_id,
         "image_path": args.image,

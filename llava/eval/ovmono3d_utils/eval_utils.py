@@ -630,12 +630,16 @@ def visualize_answer(answer, vis_path):
             meshes.append(box_mesh)
             meshes_text.append(f'{det["category_name"]}')
 
-            # 2D bounding box (x1, y1, x2, y2)
+            # 2D bounding box. If `user_input` is set, draw red without label
+            # (the box was supplied by the user, e.g. region-prompted mode).
             x1, y1, x2, y2 = map(int, det["bbox2D"])
-            cv2.rectangle(im_2d, (x1, y1), (x2, y2), (0, 255, 0), 2)
-            cv2.putText(
-                im_2d, det["category_name"], (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1, cv2.LINE_AA
-            )
+            if det.get("user_input", False):
+                cv2.rectangle(im_2d, (x1, y1), (x2, y2), (0, 0, 255), 2)
+            else:
+                cv2.rectangle(im_2d, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                cv2.putText(
+                    im_2d, det["category_name"], (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1, cv2.LINE_AA
+                )
 
     save_path = os.path.join(vis_path, "visualize", answer["dataset_name"], f"{answer['image_id']}.jpg")
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
