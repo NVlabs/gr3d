@@ -17,7 +17,6 @@ import json
 import logging
 import os
 import os.path as osp
-from pickle import FALSE
 import warnings
 from abc import ABC
 from collections import OrderedDict, defaultdict, deque
@@ -39,7 +38,7 @@ from transformers import AutoConfig, GenerationConfig, LogitsProcessor, PreTrain
 from transformers.modeling_utils import ContextManagers, no_init_weights
 
 from llava.constants import DEFAULT_DEPTH_TOKEN, DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA, NUM_EXTRA_TOKENS_XVILA
-from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs, process_depth, dynamic_process_xyzs
+from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs, process_depth
 from llava.model.configuration_llava import LlavaConfig, ResponseFormat
 from llava.model.language_model.builder import build_llm_and_tokenizer
 from llava.model.multimodal_encoder.builder import build_vision_tower
@@ -50,10 +49,8 @@ from llava.model.points_projector.builder import build_points_projector
 from llava.model.utils import get_model_config
 from llava.train.sequence_parallel import get_pg_manager
 from llava.utils import distributed
-from llava.utils.media import extract_media
+from llava.utils.media import Mask, Video, extract_media
 from llava.utils.tokenizer import tokenize_conversation
-from llava.utils.media import Mask
-from llava.utils.media import Video
 
 
 class LlavaMetaModel(ABC):
@@ -1478,13 +1475,9 @@ class LlavaMetaForCausalLM(ABC):
                             media["points"] = [point for point in processed_xyzs]
                             print("using pi3 points!")
 
-                    # if len(media["image"]) > 1:
-                    #     print("Warning: multi-image is not supported for cot for now, set streaming_cot to False")
-                    #     streaming_cot = False
                     image_hw_list = [(image.height, image.width) for image in media["image"]]
                     images = process_images(media["image"], self.vision_tower.image_processor, self.config).to(dtype)
                     block_lengths = [1] * images.size(0)
-                    streaming_cot = False
                 media[name] = [image for image in images]
                 media_config[name]["block_lengths"] = block_lengths
                 media_config[name]["spatial_feature_block_lengths"] = block_lengths
@@ -1746,14 +1739,6 @@ class LlavaMetaForCausalLM(ABC):
                 output_str = output_str + yield_str
                 # print(output_str)
 
-            # find the content inside <answer> </answer>
-            # answer_content = re.search(r"<answer>\n(.*?)\n</answer>", output_str)
-            # if answer_content:
-            #     print(output_str)
-            #     response = answer_content.group(1)
-            #     if cot_return_full_output:
-            #         return response, output_str
-            #     return response
             print(output_str)
 
             # 1) Strict match: <answer>\n ... \n</answer>
