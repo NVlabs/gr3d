@@ -30,15 +30,19 @@ Output (3-panel: 2D / 3D rendered / top-down):
 
 ![detect mode example](assets/demo_detect_chair.jpg)
 
-**region** — region-prompted 3D box prediction. Give it a 2D bbox in absolute
-pixel coordinates; the model conditions on that region (via the `<mask>` token
-paired with a `Mask("bbox", ...)` media) and returns the 3D box of whatever's
-inside — the category is inferred from the region:
+**region** — region-prompted 3D box prediction. Give it a 2D bbox in
+normalized **[0, 1000]** coordinates (Qwen-VL convention); the model conditions
+on that region (via the `<mask>` token paired with a `Mask("bbox", ...)` media)
+and returns the 3D box of whatever's inside — the category is inferred from the
+region:
 
 ```bash
 python demo/detect3d.py --model-path /path/to/cvpr-det-v0 \
-    region --bbox 245,135,370,270
+    region --bbox 336,255,507,509
 ```
+
+(The bbox above corresponds to the backpack on the second chair in the demo image:
+absolute pixels `245,135,370,270` on a 730×530 image → `336,255,507,509` in [0, 1000].)
 
 ![region mode example](assets/demo_region_backpack.jpg)
 

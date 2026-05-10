@@ -5,10 +5,11 @@ Two modes:
   detect  — open-set 3D detection by category:
             python demo/detect3d.py --model-path <ckpt> detect --query chair
 
-  region  — region-prompted 3D box prediction. Pass a 2D bbox in absolute
-            pixel coords; the model outputs the 3D box of whatever lies
-            inside that bbox (category is inferred from the region):
-            python demo/detect3d.py --model-path <ckpt> region --bbox 100,150,300,400
+  region  — region-prompted 3D box prediction. Pass a 2D bbox in
+            normalized [0, 1000] coordinates (Qwen-VL style); the model
+            outputs the 3D box of whatever lies inside that bbox
+            (category is inferred from the region):
+            python demo/detect3d.py --model-path <ckpt> region --bbox 336,255,507,509
 
 Both modes default to demo/demo_image.jpg with the intrinsics provided in
 DEFAULT_K. The visualization (3-panel: 2D boxes / 3D rendered / top-down)
@@ -92,7 +93,7 @@ def parse_args():
 
     p_reg = sub.add_parser("region", help="3D box prediction for a given 2D bbox")
     p_reg.add_argument("--bbox", required=True,
-                       help="absolute pixel coordinates 'x1,y1,x2,y2'")
+                       help="normalized [0, 1000] coordinates 'x1,y1,x2,y2'")
 
     return p.parse_args()
 
@@ -103,12 +104,12 @@ def build_prompt(args, image_size, K):
         question = f"Detect the 3D bounding box of {args.query}."
         return [image_content, question], dict(streaming_cot=True)
 
-    # region mode: pixel bbox → normalized [0,1] xyxy for the Mask, and use
-    # the literal <mask> token in the question so the model conditions its
-    # 3D-box prediction on the supplied region (single-shot, no streaming CoT).
-    W, H = image_size
+    # region mode: bbox is in normalized [0, 1000] (Qwen-VL convention).
+    # Convert to [0, 1] for the Mask, use the literal <mask> token in
+    # the question so the model conditions its 3D-box prediction on the
+    # supplied region (single-shot, no streaming CoT).
     x1, y1, x2, y2 = (float(v) for v in args.bbox.split(","))
-    mask = Mask("bbox", [[x1 / W, y1 / H, x2 / W, y2 / H]])
+    mask = Mask("bbox", [[x1 / 1000, y1 / 1000, x2 / 1000, y2 / 1000]])
     question = "Detect the 3D bounding box of <mask>."
     return [image_content, question, mask], dict(streaming_cot=False)
 
@@ -210,8 +211,11 @@ def main():
         if not parsed:
             print(f"\n[error] No <3d_box> tag found in response", file=sys.stderr)
             sys.exit(1)
-        bbox = [float(v) for v in args.bbox.split(",")]
-        answer = build_answer(args, parsed, image.size, K, input_bbox=bbox)
+        # --bbox is in [0, 1000]; expand to absolute pixels for visualization.
+        x1, y1, x2, y2 = (float(v) for v in args.bbox.split(","))
+        W, H = image.size
+        abs_bbox = [x1 / 1000 * W, y1 / 1000 * H, x2 / 1000 * W, y2 / 1000 * H]
+        answer = build_answer(args, parsed, image.size, K, input_bbox=abs_bbox)
 
     print(f"\nParsed {len(parsed)} 3D box(es). Writing visualization ...")
     visualize_answer(answer, args.out_dir)
