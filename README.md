@@ -62,13 +62,18 @@ from source against the pinned `torch==2.3.0+cu121`).
 
 ### 2. Point at your Omni3D data
 
-Either set the env var:
+Follow the official Omni3D data prep instructions to download the per-dataset
+JSON annotations and raw images:
+[facebookresearch/omni3d → DATA.md](https://github.com/facebookresearch/omni3d/blob/main/DATA.md).
+
+Once prepared, point the eval at the root either via env var:
 
 ```bash
 export OMNI3D_DATA_ROOT=/path/to/your/omni3d_data
 ```
 
-…or edit the default in `configs/eval/omni3d.yaml`. The expected layout is:
+…or by editing the default in `configs/eval/omni3d.yaml`. The expected layout
+matches the one produced by DATA.md:
 
 ```
 $OMNI3D_DATA_ROOT/
