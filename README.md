@@ -46,3 +46,10 @@ The script splits the first arg as `<DATASET>@<MODE>@<ORACLE_2D>`, runs distribu
 inference (stage 1, `llava/eval/model_cotdet3d.py`) and then scoring via
 `Omni3DEvaluationHelper` (stage 2, `llava/eval/eval_ovmono3d.py`). Results land in
 `runs/eval/<MODEL_NAME>/cotdet3d_fixed/gt_all/`.
+
+Per-image visualizations are written to
+`runs/eval/<MODEL_NAME>/cotdet3d_fixed/gt_all/visualize/<DATASET>/<image_id>.jpg`
+(three-panel: 2D boxes on the raw image, 3D cuboids rendered back into the image,
+top-down view). Example from the KITTI run:
+
+![Example evaluation visualization](assets/4948.jpg)

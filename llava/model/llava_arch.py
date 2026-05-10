@@ -38,7 +38,7 @@ from transformers import AutoConfig, GenerationConfig, LogitsProcessor, PreTrain
 from transformers.modeling_utils import ContextManagers, no_init_weights
 
 from llava.constants import DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA
-from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs
+from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs, process_depth
 from llava.model.configuration_llava import LlavaConfig, ResponseFormat
 from llava.model.language_model.builder import build_llm_and_tokenizer
 from llava.model.multimodal_encoder.builder import build_vision_tower
@@ -1039,6 +1039,16 @@ class LlavaMetaForCausalLM(ABC):
 
         return [xgr.contrib.hf.LogitsProcessor(compiled_grammar)]
 
+    def init_depth_model(self):
+        """Lazy-init the off-the-shelf Depth-Anything-V2 estimator used at
+        inference to synthesize a depth map from RGB. The depth map is then
+        unprojected with the camera intrinsics to produce the 3D points the
+        points_projector consumes (see generate_content)."""
+        from transformers import AutoImageProcessor, AutoModelForDepthEstimation
+        depth_processor = AutoImageProcessor.from_pretrained("depth-anything/Depth-Anything-V2-Large-hf")
+        depth_model = AutoModelForDepthEstimation.from_pretrained("depth-anything/Depth-Anything-V2-Large-hf")
+        return depth_processor, depth_model
+
     @torch.inference_mode()
     def generate(
         self,
@@ -1057,6 +1067,7 @@ class LlavaMetaForCausalLM(ABC):
         prompt: Union[str, List],
         generation_config: Optional[GenerationConfig] = None,
         response_format: Optional[ResponseFormat] = None,
+        use_depth: bool = True,
         streaming_cot: bool = False,
         cot_return_full_output: bool = False,
         append_cot_prefix: bool = False,
@@ -1077,6 +1088,29 @@ class LlavaMetaForCausalLM(ABC):
         # Extract media from the conversation
         # TODO (extract and preprocess should be done together, as the preprocess of image and video can be different, i.e. when dynamic res is used)
         media = extract_media(conversation, self.config, append_cot_prefix=(streaming_cot and append_cot_prefix))
+
+        # When the model has a points_projector and the user did not pass an
+        # explicit depth/points input, synthesize a depth map per image with
+        # Depth-Anything-V2. The "depth" media branch below unprojects this
+        # depth + the image's K into the 3D points the projector consumes.
+        if self.get_points_projector() is not None and "depth" not in media and use_depth:
+            if not hasattr(self, "depth_estimator"):
+                self.depth_processor, self.depth_estimator = self.init_depth_model()
+                self.depth_estimator.to(self.vision_tower.device)
+            for pil_image in media["image"]:
+                if pil_image.mode != "RGB":
+                    pil_image = pil_image.convert("RGB")
+                depth_inputs = self.depth_processor(images=pil_image, return_tensors="pt").to(
+                    self.depth_estimator.device
+                )
+                raw_depth = self.depth_estimator(**depth_inputs)
+                post_depth = self.depth_processor.post_process_depth_estimation(
+                    raw_depth,
+                    target_sizes=[(pil_image.height, pil_image.width)],
+                )[0]["predicted_depth"]
+                normed_depth = (1 - (post_depth - post_depth.min()) / (post_depth.max() - post_depth.min())) * 255.0
+                normed_depth = normed_depth.cpu().numpy().astype(np.uint8)
+                media["depth"].append(PIL.Image.fromarray(normed_depth))
 
         # Process media
         media_config = defaultdict(dict)
@@ -1133,6 +1167,23 @@ class LlavaMetaForCausalLM(ABC):
 
                 #     conversation[0]["value"] = new_text
                 #     return conversation
+
+            elif name == "depth":
+                # Unproject the (synthesized) depth map to 3D points using the
+                # camera K stored on the Image media. The points feed the
+                # points_projector branch in encode_images.
+                self.config.image_processor = self.vision_tower.image_processor
+                xyzs = [process_depth(depth, use_fixed_pinhole=getattr(self.config, "use_fixed_pinhole", False)) for depth in media["depth"]]
+                if len(media["depth"]) == 1 and self.config.image_aspect_ratio in ["dynamic", "dynamic_s2"]:
+                    if self.config.image_aspect_ratio == "dynamic":
+                        processed_xyzs = dynamic_process_xyzs(xyzs, self.config)
+                    else:
+                        raise NotImplementedError("dynamic_s2 not yet supported")
+                else:
+                    processed_xyzs = process_xyzs(xyzs, self.vision_tower.image_processor, self.config)
+                media["points"] = [xyz.cuda().to(dtype) for xyz in processed_xyzs]
+                media.pop("depth")
+
             elif name == "mask":
                 if self.config.image_aspect_ratio == "dynamic_s2":
                     raise NotImplementedError("Dynamic S2 is not supported for mask")
