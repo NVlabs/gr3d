@@ -35,12 +35,12 @@ from llava import conversation as conversation_lib
 from llava.constants import IGNORE_INDEX, MM_BOS_EOS_TOKENS, DEFAULT_DEPTH_TOKEN
 from llava.data import make_supervised_data_module
 from llava.mm_utils import process_image
-from llava.model import LlavaLlamaConfig, LlavaLlamaModel, LlavaTopDownLlamaConfig, LlavaTopDownLlamaModel
+from llava.model import LlavaLlamaConfig, LlavaLlamaModel
 # from llava.model.language_model.fp8linearqwen2 import Qwen2ForCausalLM  # We need this line to register AutoConfig
 from llava.model.language_model.qllava_qllama import QLlavaLlamaModel, quantize_args_to_model_class
 from llava.train.args import DataArguments, ModelArguments, TrainingArguments
 from llava.train.callbacks.autoresume_callback import AutoResumeCallback
-from llava.train.llava_trainer import LLaVATopDownTrainer, LLaVATrainer, VILADPOTrainer
+from llava.train.llava_trainer import LLaVATrainer, VILADPOTrainer
 from llava.train.sequence_parallel import set_pg_manager
 from llava.train.slurm_utils import TimeoutTerminateCallback
 from llava.train.utils import (
@@ -523,14 +523,8 @@ def train():
     if resume_path:
         resume_from_checkpoint = True
         if training_args.lora_enable:
-            if model_args.ps3:
-                model_cls = LlavaTopDownLlamaModel
-                config = LlavaTopDownLlamaConfig.from_pretrained(
-                    model_args.model_name_or_path, resume=resume_from_checkpoint
-                )
-            else:
-                model_cls = LlavaLlamaModel
-                config = LlavaLlamaConfig.from_pretrained(model_args.model_name_or_path, resume=resume_from_checkpoint)
+            model_cls = LlavaLlamaModel
+            config = LlavaLlamaConfig.from_pretrained(model_args.model_name_or_path, resume=resume_from_checkpoint)
             config.resume_path = model_args.model_name_or_path
         else:
             config = AutoConfig.from_pretrained(resume_path, trust_remote_code=True)
@@ -540,24 +534,18 @@ def train():
         ## first time training
         resume_from_checkpoint = False
         ## llm and default multimodal model
-        if model_args.ps3:
-            model_cls = LlavaTopDownLlamaModel
-            config = LlavaTopDownLlamaConfig.from_pretrained(
-                model_args.model_name_or_path, resume=resume_from_checkpoint
-            )
-        else:
-            if (
-                model_args.quantize_model in quantize_args_to_model_class.keys()
-            ):  # However, qmem should not used currently becuase I haven't merge the memory reduction version into VILA
-                from llava.model.language_model.qllava_qllama import QLlavaLlamaModel
+        if (
+            model_args.quantize_model in quantize_args_to_model_class.keys()
+        ):  # However, qmem should not used currently becuase I haven't merge the memory reduction version into VILA
+            from llava.model.language_model.qllava_qllama import QLlavaLlamaModel
 
-                model_cls = QLlavaLlamaModel
-            else:
-                assert (
-                    model_args.quantize_model == "false"
-                ), f"{model_args.quantize_model} for model_args.quantize_model is not supported"
-                model_cls = LlavaLlamaModel
-            config = LlavaLlamaConfig.from_pretrained(model_args.model_name_or_path, resume=resume_from_checkpoint)
+            model_cls = QLlavaLlamaModel
+        else:
+            assert (
+                model_args.quantize_model == "false"
+            ), f"{model_args.quantize_model} for model_args.quantize_model is not supported"
+            model_cls = LlavaLlamaModel
+        config = LlavaLlamaConfig.from_pretrained(model_args.model_name_or_path, resume=resume_from_checkpoint)
 
         if getattr(config, "resume_path", None) is not None:
             config.resume_path = model_args.model_name_or_path
@@ -746,17 +734,6 @@ def train():
                 mprint(f"points projector {training_args.tune_points_projector}")
             else:
                 mprint("points projector is not found")
-            if model_args.ps3 and model_args.look_close_mode == "after_prompt":
-                model.get_top_down_prompt_head().requires_grad_(training_args.tune_top_down_selection)
-                for n, p in model.get_vision_tower().vision_tower.named_parameters():
-                    if any(
-                        [
-                            nn in n
-                            for nn in model.get_vision_tower().vision_tower.vision_model.token_selection_param_names()
-                        ]
-                    ):
-                        p.requires_grad_(training_args.tune_top_down_selection)
-                mprint(f"top down selection {training_args.tune_top_down_selection}")
             # torch.distributed.breakpoint()
             # if training_args.enable_vggt_loss and training_args.vggt_loss_type == "meta_query":
             #     print(f"Meta-query training is enabled, set llm embed tokens to be trainable")
@@ -901,7 +878,6 @@ def train():
     callbacks = [AutoResumeCallback(), TimeoutTerminateCallback()]
 
     if training_args.dpo:
-        assert not model_args.ps3, "DPO is not supported for PS3"
         ref_model = model_cls(
             config=config,
             attn_implementation="flash_attention_2",
@@ -934,7 +910,7 @@ def train():
             data_collator=data_collator,
         )
     else:
-        trainer_cls = LLaVATrainer if not model_args.ps3 else LLaVATopDownTrainer
+        trainer_cls = LLaVATrainer
         if training_args.use_one_logger:
             newLLaVATrainer = hook_trainer_cls(trainer_cls, one_logger_callback_utils=one_logger_callback_utils)
             trainer = newLLaVATrainer(

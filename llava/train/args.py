@@ -95,14 +95,6 @@ class ModelArguments:
     video_encoder: str = field(default='{"_target_": "llava.model.encoders.BasicVideoEncoder"}')
     depth_encoder: str = field(default='{"_target_": "llava.model.encoders.BasicImageEncoder"}')
 
-    # PS3 configs
-    ps3: bool = field(default=False)
-    look_close_mode: Optional[str] = field(default="after_image")
-    num_look_close: int = field(default=1)
-    num_token_look_close: Optional[int] = field(default=None)
-    top_down_prompt_head_type: Optional[str] = field(default="mlp")
-    high_res_pos_embed: bool = field(default=False)
-    ps3_dynamic_aspect_ratio: bool = field(default=False)
     # Quantization and low precision training
     quantize_model: Optional[str] = field(default="false")
     symm: Optional[bool] = field(default=True)
@@ -328,13 +320,6 @@ class TrainingArguments(transformers.TrainingArguments):
         default=False,
         metadata={"help": "Whether enter debug mode."},
     )
-
-    # PS3 configs
-    tune_top_down_selection: bool = field(default=False)
-    token_selection_loss_weight: float = field(default=0.0)
-    smooth_selection_prob_in_training: bool = field(default=False)
-    train_w_gt_selection_map: bool = field(default=False)
-    ps3_grad_checkpointing: bool = field(default=False)
 
     # RVILA
     enable_vggt_loss: bool = field(default=False)

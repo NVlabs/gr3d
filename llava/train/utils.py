@@ -144,8 +144,6 @@ def prepare_config_for_training(
     config.enable_vggt_loss = training_args.enable_vggt_loss
     config.vggt_loss_type = training_args.vggt_loss_type
     config.vggt_loss_layer_idx = training_args.vggt_loss_layer_idx
-    # ps3 training configs
-    config.ps3_grad_checkpointing = training_args.ps3_grad_checkpointing
     # set data args
     # Get the image_aspect_ratio from the config if is defined there
     # (case of resuming from a checkpoint) or from the data_args
@@ -178,7 +176,6 @@ def vision_resolution_elevation(model: PreTrainedModel, config: PretrainedConfig
     if (
         vision_tower is not None
         and "radio" not in vision_tower.__class__.__name__.lower()
-        and "ps3" not in vision_tower.__class__.__name__.lower()
     ):
         vision_tower._maybe_resize_pos_embeds(
             model=vision_tower.vision_tower,

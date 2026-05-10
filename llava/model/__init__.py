@@ -1,5 +1,4 @@
 from .language_model.llava_llama import LlavaLlamaConfig, LlavaLlamaModel
-from .language_model.llava_topdown_llama import LlavaTopDownLlamaConfig, LlavaTopDownLlamaModel
 
 # FP8 related comments, development in progress (PI: ligeng zhu, haochen xi)
 # NOTE: VLM + LLM
