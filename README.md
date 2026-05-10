@@ -118,3 +118,14 @@ top-down view). Example from the KITTI run:
   year={2026}
 }
 ```
+
+## Acknowledgements
+
+This project is built upon several great open-source efforts:
+
+- [NVILA](https://github.com/NVlabs/VILA) — model architecture and training scaffolding
+- [Omni3D](https://github.com/facebookresearch/omni3d) — 3D detection benchmark, annotations, and Cube R-CNN evaluator
+- [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL) — region-prompt input convention ([0, 1000] normalized bbox)
+- [VST](https://github.com/Yangr116/VST) — region-token VLM design
+- [OVMono3D](https://uva-computer-vision-lab.github.io/ovmono3d/) — open-vocabulary 3D detection eval setup
+- [DetAny3D](https://github.com/OpenDriveLab/DetAny3D) — promptable 3D detection priors
