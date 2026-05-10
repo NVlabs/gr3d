@@ -64,7 +64,6 @@ class ModelArguments:
     sound_tower: str = field(default="")
     mm_projector: Optional[str] = field(default="mlp2x_gelu")
     region_extractor: Optional[str] = field(default=None)
-    vggt_decoder: Optional[str] = field(default=None)
 
     speech_mm_projector: Optional[str] = field(default="mlp")
     sound_mm_projector: Optional[str] = field(default="mlp")
@@ -253,7 +252,6 @@ class TrainingArguments(transformers.TrainingArguments):
     tune_language_model: bool = field(default=False)
     tune_mm_projector: bool = field(default=False)
     tune_region_extractor: bool = field(default=False)
-    tune_vggt_decoder: bool = field(default=False)
     tune_points_projector: bool = field(default=False)
     model_dtype: str = field(default="torch.bfloat16")
     model_max_length: int = field(
@@ -285,7 +283,6 @@ class TrainingArguments(transformers.TrainingArguments):
     dpo_beta: float = field(default=0.1)
     mm_projector_lr: Optional[float] = None
     vision_tower_lr: Optional[float] = None
-    vggt_decoder_lr: Optional[float] = None
     group_by_modality_length: bool = field(default=False)
     total_time_limit: int = field(default=-1, metadata={"help": "Timeout limit for this job (in minutes)."})
     pre_terminate_time: int = field(
@@ -313,7 +310,3 @@ class TrainingArguments(transformers.TrainingArguments):
         metadata={"help": "Whether enter debug mode."},
     )
 
-    # RVILA
-    enable_vggt_loss: bool = field(default=False)
-    vggt_loss_type: str = field(default="self_contrastive")
-    vggt_loss_layer_idx: Optional[int] = field(default=None)

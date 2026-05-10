@@ -44,7 +44,6 @@ from llava.model.language_model.builder import build_llm_and_tokenizer
 from llava.model.multimodal_encoder.builder import build_vision_tower
 from llava.model.multimodal_projector.builder import build_mm_projector
 from llava.model.region_extractor.builder import build_region_extractor
-from llava.model.vggt_decoder.builder import build_vggt_decoder
 from llava.model.points_projector.builder import build_points_projector
 from llava.model.utils import get_model_config
 from llava.train.sequence_parallel import get_pg_manager
@@ -65,7 +64,6 @@ class LlavaMetaModel(ABC):
             or hasattr(self, "vision_tower")
             or hasattr(self, "mm_projector")
             or hasattr(self, "region_extractor")
-            or hasattr(self, "vggt_decoder")
         ):
             # already initialized, skipped
             return
@@ -77,21 +75,18 @@ class LlavaMetaModel(ABC):
 
         cfgs = get_model_config(config)
         print(cfgs)
-        if len(cfgs) == 3:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg = cfgs
-        elif len(cfgs) == 6:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, points_projector_cfg = cfgs
+        if len(cfgs) == 5:
+            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, points_projector_cfg = cfgs
         else:
             raise ValueError(
-                f"Expected 6 cfgs from get_model_config (llm, vision_tower, mm_projector, "
-                f"region_extractor, vggt_decoder, points_projector), got {len(cfgs)}."
+                f"Expected 5 cfgs from get_model_config (llm, vision_tower, mm_projector, "
+                f"region_extractor, points_projector), got {len(cfgs)}."
             )
 
         self.llm, self.tokenizer = self._init_llm(llm_cfg, config, *args, **kwargs)
         self.vision_tower = build_vision_tower(vision_tower_cfg, config)
         self.mm_projector = build_mm_projector(mm_projector_cfg, config)
         self.region_extractor = build_region_extractor(region_extractor_cfg, config)
-        self.vggt_decoder = build_vggt_decoder(vggt_decoder_cfg, config)
         self.points_projector = build_points_projector(points_projector_cfg, config)
 
         if hasattr(config, "enable_perception_loss"):
@@ -139,7 +134,6 @@ class LlavaMetaModel(ABC):
             or self.vision_tower is not None
             or self.mm_projector is not None
             or self.region_extractor is not None
-            or self.vggt_decoder is not None
         ), "At least one of the components must be instantiated."
 
     @classmethod
@@ -167,14 +161,13 @@ class LlavaMetaModel(ABC):
             config.model_dtype = model_dtype
 
         cfgs = get_model_config(config)
-        if len(cfgs) == 6:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, points_projector_cfg = cfgs
+        if len(cfgs) == 5:
+            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, points_projector_cfg = cfgs
         else:
             raise ValueError(
-                f"Expected 6 cfgs from get_model_config, got {len(cfgs)}."
+                f"Expected 5 cfgs from get_model_config, got {len(cfgs)}."
             )
 
-        # print(llm_cfg, vision_tower_cfg, mm_projector_cfg); input("DEBUG load_pretrained")
         init_context = [
             no_init_weights(_enable=True),
         ]
@@ -192,7 +185,6 @@ class LlavaMetaModel(ABC):
             or hasattr(vlm, "vision_tower")
             or hasattr(vlm, "mm_projector")
             or hasattr(vlm, "region_extractor")
-            or hasattr(vlm, "vggt_decoder")
             or hasattr(vlm, "points_projector")
         ):
             if vlm.is_loaded:
@@ -202,7 +194,6 @@ class LlavaMetaModel(ABC):
         vlm.vision_tower = build_vision_tower(vision_tower_cfg, config)
         vlm.mm_projector = build_mm_projector(mm_projector_cfg, config)
         vlm.region_extractor = build_region_extractor(region_extractor_cfg, config)
-        vlm.vggt_decoder = build_vggt_decoder(vggt_decoder_cfg, config)
         vlm.points_projector = build_points_projector(points_projector_cfg, config)
 
         self.post_config()
@@ -213,7 +204,6 @@ class LlavaMetaModel(ABC):
             or vlm.vision_tower is not None
             or vlm.mm_projector is not None
             or vlm.region_extractor is not None
-            or vlm.vggt_decoder is not None
             or vlm.points_projector is not None
         ), "At least one of the components must be instantiated."
         return vlm
@@ -272,15 +262,6 @@ class LlavaMetaModel(ABC):
             self.region_extractor.save_pretrained(os.path.join(output_dir, "region_extractor"), state_dict=region_extractor_state_dict)
             self.config.region_extractor_cfg = self.region_extractor.config
 
-        if self.get_vggt_decoder():
-            print(f"saving vggt_decoder to {osp.join(output_dir, 'vggt_decoder')}")
-            self.vggt_decoder.config._name_or_path = osp.join(output_dir, "vggt_decoder")
-            vggt_decoder_state_dict = OrderedDict(
-                {k.split("vggt_decoder.")[-1]: v for k, v in state_dict.items() if "vggt_decoder" in k}
-            )
-            self.vggt_decoder.save_pretrained(os.path.join(output_dir, "vggt_decoder"), state_dict=vggt_decoder_state_dict)
-            self.config.vggt_decoder_cfg = self.vggt_decoder.config
-
         if self.get_points_projector():
             print(f"saving points_projector to {osp.join(output_dir, 'points_projector')}")
             self.points_projector.config._name_or_path = osp.join(output_dir, "points_projector")
@@ -329,12 +310,6 @@ class LlavaMetaModel(ABC):
             region_extractor = region_extractor[0]
         return region_extractor
 
-    def get_vggt_decoder(self):
-        vggt_decoder = getattr(self, "vggt_decoder", None)
-        if type(vggt_decoder) is list:
-            vggt_decoder = vggt_decoder[0]
-        return vggt_decoder
-
     def get_points_projector(self):
         points_projector = getattr(self, "points_projector", None)
         return points_projector
@@ -350,8 +325,6 @@ class LlavaMetaModel(ABC):
             self.config.mm_projector_cfg = self.mm_projector.config
         if getattr(self.config, "region_extractor_cfg", None) is None and self.region_extractor is not None:
             self.config.region_extractor_cfg = self.region_extractor.config
-        if getattr(self.config, "vggt_decoder_cfg", None) is None and self.vggt_decoder is not None:
-            self.config.vggt_decoder_cfg = self.vggt_decoder.config
         if getattr(self.config, "points_projector_cfg", None) is None and self.points_projector is not None:
             self.config.points_projector_cfg = self.points_projector.config
 
@@ -369,8 +342,6 @@ class LlavaMetaModel(ABC):
                 self.get_mm_projector().eval()
             if self.get_region_extractor() and not getattr(self.config, "tune_region_extractor", False) and not getattr(self.config, "tune_points_projector", False):
                 self.get_region_extractor().eval()
-            if self.get_vggt_decoder() and not getattr(self.config, "tune_vggt_decoder", False):
-                self.get_vggt_decoder().eval()
             if self.get_points_projector() and not getattr(self.config, "tune_points_projector", False):
                 self.get_points_projector().eval()
 
@@ -666,47 +637,9 @@ class LlavaMetaForCausalLM(ABC):
                     label = torch.full([input.shape[0]], IGNORE_INDEX, device=labels[k].device, dtype=labels[k].dtype)
 
                     if name == "image":
-                        # TODO: should support video case later
-                        # print(media_config["image"]["spatial_feature_block_lengths"])
-                        vggt_loss_type = getattr(self.config, "vggt_loss_type", None)
-                        if vggt_loss_type == "pi3_direct":
-                            total = 0
-                            for block_idx, length in enumerate(media_config["image"]["spatial_feature_block_lengths"]):
-                                total += length
-                                if image_idx < total:
-                                    break
-                            is_vggt_token = ("vggt_feature" in media and media["vggt_feature"][block_idx] is not None)
-                            vggt_mask = torch.full([input.shape[0]], 1 if is_vggt_token else 0, device=labels[k].device, dtype=labels[k].dtype)
-                            image_idx += 1
-                        elif vggt_loss_type == "pi3_direct_linear" or vggt_loss_type == "pi3_direct_linear_nocamera":
-                            # torch.distributed.breakpoint()
-                            is_vggt_token = ("vggt_feature" in media and media["vggt_feature"][image_idx] is not None)
-                            vggt_mask = torch.full([input.shape[0]], 1 if is_vggt_token else 0, device=labels[k].device, dtype=labels[k].dtype)
-                            image_idx += 1
-                            assert len(media_embeds["image"])+image_idx == len(media["vggt_feature"]), f"image: {len(media_embeds['image'])}, vggt_feature: {len(media['vggt_feature'])}"
-
-                        elif vggt_loss_type == "dino_direct" or vggt_loss_type == "dino_direct_no_proj":
-                            # all images will be used for perception loss
-                            vggt_mask = torch.full([input.shape[0]], 1, device=labels[k].device, dtype=labels[k].dtype)
-                            image_idx += 1
-
-                        elif vggt_loss_type == "self_contrastive":
-                            is_vggt_token = ("vggt_feature" in media and media["vggt_feature"][image_idx] is not None)
-                            vggt_mask = torch.full([input.shape[0]], 1 if is_vggt_token else 0, device=labels[k].device, dtype=labels[k].dtype)
-                            image_idx += 1
-                            # assert len(media_embeds["image"])+image_idx == len(media["vggt_feature"]), f"image: {len(media_embeds['image'])}, vggt_feature: {len(media['vggt_feature'])}"
-
-                        else:
-                            vggt_mask = torch.full([input.shape[0]], 0, device=labels[k].device, dtype=labels[k].dtype)
-                            image_idx += 1
-
-                    elif name == "depth" and vggt_loss_type == "pi3_direct_linear_depth":
-                        is_vggt_token = ("vggt_feature" in media and media["vggt_feature"][depth_idx] is not None)
-                        vggt_mask = torch.full([input.shape[0]], 1 if is_vggt_token else 0, device=labels[k].device, dtype=labels[k].dtype)
-                        depth_idx += 1
-                        assert len(media_embeds["depth"])+depth_idx == len(media["vggt_feature"]), f"depth: {len(media_embeds['depth'])}, vggt_feature: {len(media['vggt_feature'])}"
+                        vggt_mask = torch.full([input.shape[0]], 0, device=labels[k].device, dtype=labels[k].dtype)
+                        image_idx += 1
                     else:
-                        # should be 0 for other media types
                         vggt_mask = torch.full([input.shape[0]], 0, device=labels[k].device, dtype=labels[k].dtype)
 
                 else:
@@ -747,7 +680,7 @@ class LlavaMetaForCausalLM(ABC):
         media_config: Dict[str, Dict[str, Any]],
     ) -> Dict[str, List[torch.Tensor]]:
         embeds = defaultdict(deque)
-        media_keys = [_key for _key in media.keys() if _key not in ["mask", "vggt_feature", "depth", "points"]]
+        media_keys = [_key for _key in media.keys() if _key not in ["mask", "points"]]
         for name in media_keys:
             if self.training:
                 # Gather metainfo of media objects from all ranks
@@ -1126,27 +1059,6 @@ class LlavaMetaForCausalLM(ABC):
 
         return [xgr.contrib.hf.LogitsProcessor(compiled_grammar)]
 
-    def init_vggt_model(self):
-        # add vggt library path to sys.path
-        import sys
-        sys.path.append("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA")
-        from external.vggt.vggt.models.vggt import VGGT
-        print(f"Initializing VGGT model....")
-        vggt_model = VGGT.from_pretrained("facebook/VGGT-1B")
-        vggt_model.to(self.vision_tower.device).eval()
-        print(f"VGGT model initialized on {self.vision_tower.device}")
-        return vggt_model
-
-    def init_pi3_model(self):
-        import sys
-        sys.path.append("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA")
-        from external.Pi3.pi3.models.pi3 import Pi3
-        print(f"Initializing Pi3 model....")
-        pi3_model = Pi3.from_pretrained("yyfz233/Pi3")
-        pi3_model.to(self.vision_tower.device).eval()
-        print(f"Pi3 model initialized on {self.vision_tower.device}")
-        return pi3_model
-
     @torch.inference_mode()
     def generate(
         self,
@@ -1165,10 +1077,6 @@ class LlavaMetaForCausalLM(ABC):
         prompt: Union[str, List],
         generation_config: Optional[GenerationConfig] = None,
         response_format: Optional[ResponseFormat] = None,
-        return_image_hidden: bool = False,
-        use_points: bool = False,
-        init_vggt_model: bool = False,
-        init_pi3_model: bool = False,
         streaming_cot: bool = False,
         cot_return_full_output: bool = False,
         append_cot_prefix: bool = False,
@@ -1176,13 +1084,6 @@ class LlavaMetaForCausalLM(ABC):
         dtype = self.config.model_dtype
         if isinstance(dtype, str):
             dtype = eval(dtype)
-
-        for items in prompt:
-            if isinstance(items, Video) or use_points:
-                use_points = True
-        if use_points:
-            if not hasattr(self, "pi3_model"):
-                self.pi3_model = self.init_pi3_model()
 
         # TODO(zhijianl): Support directly taking conversation as input
         conversation = [{"from": "human", "value": prompt}]
@@ -1232,64 +1133,6 @@ class LlavaMetaForCausalLM(ABC):
                         images = images.to(dtype)
                         media_config[name]["block_sizes"] = [block_sizes]
                 else:
-                    if use_points and "points" not in media:
-
-                        if "points" not in media:
-                            """
-                            import sys
-                            sys.path.append("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA/external/vggt")
-                            from vggt.models.vggt import VGGT
-                            from vggt.utils.pose_enc import pose_encoding_to_extri_intri
-                            from vggt.utils.load_fn import load_and_preprocess_images
-                            from vggt.utils.geometry import unproject_depth_map_to_point_map
-                            import cv2
-                            import numpy as np
-                            from llava.mm_utils import dynamic_process_xyzs, process_xyzs
-
-                            vggt_images = load_and_preprocess_images(media["image"], resize_to=518).to(self.vision_tower.device)
-                            total_num_frames, _, new_H, new_W = vggt_images.shape
-                            with torch.no_grad():
-                                with torch.cuda.amp.autocast(enabled=True, dtype=dtype):
-                                    predictions = self.vggt_model(vggt_images)
-                            extrinsics, intrinsics  = pose_encoding_to_extri_intri(predictions["pose_enc"], vggt_images.shape[-2:])
-                            world_points = unproject_depth_map_to_point_map(predictions["depth"][0], extrinsics[0], intrinsics[0])
-
-                            # resize the world points to the original image size
-                            resized_world_points = []
-                            for i in range(len(media["image"])):
-                                og_image_width, og_image_height = media["image"][i].size
-                                resized_world_points.append(cv2.resize(world_points[i], (og_image_width, og_image_height), interpolation=cv2.INTER_NEAREST))
-
-                            if self.config.normalize_points:
-                                resized_world_points = normalize_list_of_coords(resized_world_points)
-
-                            self.config.image_processor = self.vision_tower.image_processor
-                            processed_xyzs = process_xyzs(resized_world_points, self.config.image_processor, self.config).to(dtype)
-                            media["points"] = [point for point in processed_xyzs]
-                            print("using vggt points!")
-                            """
-                            import sys
-                            sys.path.append("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA")
-                            from external.Pi3.pi3.utils.basic import load_images_as_tensor_from_list
-                            from tools.pi3.utils import align_to_first_view
-                            # from llava.mm_utils import dynamic_process_xyzs, process_xyzs
-
-                            pi3_images = load_images_as_tensor_from_list(media["image"]).to(self.vision_tower.device)
-                            with torch.no_grad():
-                                with torch.cuda.amp.autocast(enabled=True, dtype=dtype):
-                                    res = self.pi3_model(pi3_images[None]) # Add batch dimension
-
-                            points = res["points"][0].cpu().numpy()
-                            cameras = res["camera_poses"][0].cpu().numpy()
-
-                            points, cameras = align_to_first_view(points, cameras)
-                            points = normalize_list_of_coords(points)
-
-                            self.config.image_processor = self.vision_tower.image_processor
-                            processed_xyzs = process_xyzs(points, self.config.image_processor, self.config).to(dtype)
-                            media["points"] = [point for point in processed_xyzs]
-                            print("using pi3 points!")
-
                     image_hw_list = [(image.height, image.width) for image in media["image"]]
                     images = process_images(media["image"], self.vision_tower.image_processor, self.config).to(dtype)
                     block_lengths = [1] * images.size(0)
@@ -1350,29 +1193,6 @@ class LlavaMetaForCausalLM(ABC):
                         for images in media[name]
                     ]
                 else:
-                    if use_points and "points" not in media:
-                        import sys
-                        sys.path.append("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA")
-                        from external.Pi3.pi3.utils.basic import load_images_as_tensor_from_list
-                        from tools.pi3.utils import align_to_first_view
-                        # from llava.mm_utils import dynamic_process_xyzs, process_xyzs
-
-                        pi3_images = load_images_as_tensor_from_list(media["video"][0]).to(self.vision_tower.device)
-                        with torch.no_grad():
-                            with torch.cuda.amp.autocast(enabled=True, dtype=dtype):
-                                res = self.pi3_model(pi3_images[None]) # Add batch dimension
-
-                        points = res["points"][0].cpu().numpy()
-                        cameras = res["camera_poses"][0].cpu().numpy()
-
-                        points, cameras = align_to_first_view(points, cameras)
-                        points = normalize_list_of_coords(points)
-
-                        self.config.image_processor = self.vision_tower.image_processor
-                        processed_xyzs = process_xyzs(points, self.config.image_processor, self.config).to(dtype)
-                        media["points"] = [point for point in processed_xyzs]
-                        print("using pi3 points!")
-
                     conversation[0]["value"] = conversation[0]["value"].replace("<vila/video>", "")
                     images = process_images(media["video"][0], self.vision_tower.image_processor, self.config).to(dtype)
                     block_lengths = [1] * images.size(0)
@@ -1385,10 +1205,6 @@ class LlavaMetaForCausalLM(ABC):
         # Add placeholder for mask
         if "mask" not in media and "image" in media:
             media["mask"] = [None] * len(media["image"])
-
-        # Add placeholder for vggt_feature
-        if "vggt_feature" not in media and "image" in media:
-            media["vggt_feature"] = [True] * len(media["image"])
 
         # Tokenize the conversation
         input_ids = (
@@ -1584,40 +1400,9 @@ class LlavaMetaForCausalLM(ABC):
                 logits_processor=xgr_logits_processor,
             )
 
-        if return_image_hidden:
-            inputs_embeds, labels, attention_mask, vggt_masks = self._embed(input_ids, media, media_config, None, None)
-            prefill_output = self.llm(inputs_embeds=inputs_embeds, output_hidden_states=True)
-            last_hidden_states = prefill_output.hidden_states[-1]
-            _, _, llm_hidden_dim = last_hidden_states.shape
-            image_features = last_hidden_states[vggt_masks.bool()].view(-1, 122, llm_hidden_dim)
-            image_features = image_features[:, :-1, :] # ignore last dim of 122, it is \n token
-
-            if self.get_vggt_decoder().vggt_decoder_type == "perceiver3":
-                feature_chunks = torch.split(image_features, media_config["image"]["spatial_feature_block_lengths"], dim=0)
-                max_len = 13
-                padded_chunks = [
-                    torch.cat([
-                        chunk,
-                        torch.zeros(max_len - chunk.shape[0], *chunk.shape[1:], dtype=chunk.dtype, device=chunk.device)
-                    ], dim=0)
-                    for chunk in feature_chunks
-                ]
-                padded_chunks = [chunk.view(1, -1, llm_hidden_dim) for chunk in padded_chunks]
-                padded_chunks = torch.cat(padded_chunks, dim=0)
-                image_features_proj = self.get_vggt_decoder()(padded_chunks)
-
-            elif self.get_vggt_decoder().vggt_decoder_type == "linear5":
-                point_features_proj, camera_features_proj = self.get_vggt_decoder()(image_features)
-
         # Decode the response
         response = self.tokenizer.decode(output_ids[0], skip_special_tokens=True).strip()
-
-        if return_image_hidden:
-            if self.get_vggt_decoder().vggt_decoder_type == "linear5":
-                return response, point_features_proj, camera_features_proj
-            return response, image_features_proj
-        else:
-            return response
+        return response
 
     @property
     def default_generation_config(self) -> GenerationConfig:

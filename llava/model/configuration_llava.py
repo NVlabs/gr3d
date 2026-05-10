@@ -31,7 +31,6 @@ class LlavaConfig(PretrainedConfig):
         sound_tower_cfg=None,
         mm_projector_cfg=None,
         region_extractor_cfg=None,
-        vggt_decoder_cfg=None,
         points_projector_cfg=None,
         speech_mm_projector_cfg=None,
         sound_mm_projector_cfg=None,
@@ -60,7 +59,6 @@ class LlavaConfig(PretrainedConfig):
         mm_use_im_patch_token=False,
         mm_projector_lr=None,
         vision_tower_lr=None,
-        vggt_decoder_lr=None,
         vision_resolution=None,
         interpolate_mode=None,
         s2=None,
@@ -102,7 +100,6 @@ class LlavaConfig(PretrainedConfig):
         self.mm_use_im_patch_token = mm_use_im_patch_token
         self.mm_projector_lr = mm_projector_lr
         self.vision_tower_lr = vision_tower_lr
-        self.vggt_decoder_lr = vggt_decoder_lr
         self.vision_resolution = vision_resolution
         self.interpolate_mode = interpolate_mode
         self.s2 = s2
@@ -121,7 +118,6 @@ class LlavaConfig(PretrainedConfig):
 
         # RVILA
         self.region_extractor_cfg = region_extractor_cfg
-        self.vggt_decoder_cfg = vggt_decoder_cfg
         self.enable_perception_loss = enable_perception_loss
         self.use_perception_tower = use_perception_tower
         self.perception_vision_select_layer = perception_vision_select_layer

@@ -144,9 +144,6 @@ def load_pretrained_model(
         region_extractor = model.get_region_extractor()
         if region_extractor is not None:
             region_extractor.to(device=device, dtype=torch.float16)
-        vggt_decoder = model.get_vggt_decoder()
-        if vggt_decoder is not None:
-            vggt_decoder.to(device=device, dtype=torch.float16)
         image_processor = vision_tower.image_processor
         perception_tower = model.get_perception_tower()
         if perception_tower is not None:

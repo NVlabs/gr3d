@@ -723,44 +723,6 @@ class LLaVATrainer(Trainer):
                         "lr": self.args.mm_projector_lr,
                     },
                 ]
-            elif self.args.vggt_decoder_lr is not None:
-                vggt_decoder_parameters = [name for name, _ in opt_model.named_parameters() if "vggt_decoder" in name]
-                optimizer_grouped_parameters = [
-                    {
-                        "params": [
-                            p
-                            for n, p in opt_model.named_parameters()
-                            if (n in decay_parameters and n not in vggt_decoder_parameters and p.requires_grad)
-                        ],
-                        "weight_decay": self.args.weight_decay,
-                    },
-                    {
-                        "params": [
-                            p
-                            for n, p in opt_model.named_parameters()
-                            if (n not in decay_parameters and n not in vggt_decoder_parameters and p.requires_grad)
-                        ],
-                        "weight_decay": 0.0,
-                    },
-                    {
-                        "params": [
-                            p
-                            for n, p in opt_model.named_parameters()
-                            if (n in decay_parameters and n in vggt_decoder_parameters and p.requires_grad)
-                        ],
-                        "weight_decay": self.args.weight_decay,
-                        "lr": self.args.vggt_decoder_lr,
-                    },
-                    {
-                        "params": [
-                            p
-                            for n, p in opt_model.named_parameters()
-                            if (n not in decay_parameters and n in vggt_decoder_parameters and p.requires_grad)
-                        ],
-                        "weight_decay": 0.0,
-                        "lr": self.args.vggt_decoder_lr,
-                    },
-                ]
             elif self.args.vision_tower_lr is not None:
                 projector_parameters = [name for name, _ in opt_model.named_parameters() if "vision_tower" in name]
                 # projector_lora_A_parameters = [name for name in projector_parameters if "lora_A" in name]

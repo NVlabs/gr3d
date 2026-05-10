@@ -95,8 +95,6 @@ def prepare_config_for_training(
         config.mm_projector_cfg = model_args.mm_projector
     if getattr(config, "region_extractor_cfg", None) is None:
         config.region_extractor_cfg = model_args.region_extractor
-    if getattr(config, "vggt_decoder_cfg", None) is None:
-        config.vggt_decoder_cfg = model_args.vggt_decoder
     # set default dtype
     config.model_dtype = torch.bfloat16 if training_args.bf16 else torch.float16
     config.model_dtype = config.model_dtype.__str__()
@@ -105,7 +103,6 @@ def prepare_config_for_training(
     config.tune_vision_tower = training_args.tune_vision_tower
     config.tune_mm_projector = training_args.tune_mm_projector
     config.tune_region_extractor = training_args.tune_region_extractor
-    config.tune_vggt_decoder = training_args.tune_vggt_decoder
     config.tune_points_projector = training_args.tune_points_projector
     config.enable_points = model_args.enable_points
     config.add_pe = model_args.add_pe
@@ -125,10 +122,6 @@ def prepare_config_for_training(
     if getattr(config, "enable_points_align", None) is not None:
         data_args.enable_points_align = model_args.enable_points_align
 
-    # RVILA
-    config.enable_vggt_loss = training_args.enable_vggt_loss
-    config.vggt_loss_type = training_args.vggt_loss_type
-    config.vggt_loss_layer_idx = training_args.vggt_loss_layer_idx
     # set data args
     # Get the image_aspect_ratio from the config if is defined there
     # (case of resuming from a checkpoint) or from the data_args

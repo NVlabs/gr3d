@@ -23,7 +23,7 @@ from transformers import AutoConfig, PretrainedConfig
 
 
 def get_model_config(config):
-    default_keys = ["llm_cfg", "vision_tower_cfg", "mm_projector_cfg", "region_extractor_cfg", "vggt_decoder_cfg", "points_projector_cfg"]
+    default_keys = ["llm_cfg", "vision_tower_cfg", "mm_projector_cfg", "region_extractor_cfg", "points_projector_cfg"]
 
     if hasattr(config, "_name_or_path") and len(config._name_or_path) >= 2:
         root_path = config._name_or_path
@@ -52,7 +52,7 @@ def get_model_config(config):
         elif isinstance(cfg, str):
             return_list.append(cfg)
         elif cfg is None:
-            # NOTE(anchiehc): None for region_extractor_cfg and vggt_decoder_cfg compatibility (NVILA)
+            # NOTE(anchiehc): None for region_extractor_cfg compatibility (NVILA)
             return_list.append(None)
     return return_list
 

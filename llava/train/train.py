@@ -707,11 +707,6 @@ def train():
                 mprint(f"region extractor {training_args.tune_region_extractor}")
             else:
                 mprint("region extractor is not found")
-            if model.get_vggt_decoder():
-                model.get_vggt_decoder().requires_grad_(training_args.tune_vggt_decoder)
-                mprint(f"vggt decoder {training_args.tune_vggt_decoder}")
-            else:
-                mprint("vggt decoder is not found")
             mprint(f"vision tower {training_args.tune_vision_tower}")
             mprint(f"mm projector {training_args.tune_mm_projector}")
             if model.get_perception_tower():
@@ -724,13 +719,6 @@ def train():
                 mprint(f"points projector {training_args.tune_points_projector}")
             else:
                 mprint("points projector is not found")
-            # torch.distributed.breakpoint()
-            # if training_args.enable_vggt_loss and training_args.vggt_loss_type == "meta_query":
-            #     print(f"Meta-query training is enabled, set llm embed tokens to be trainable")
-            #     print("before", model.get_llm().model.embed_tokens.weight)
-            #     model.get_llm().model.embed_tokens.requires_grad_(True)
-            #     print("after", model.get_llm().model.embed_tokens.weight)
-            #     torch.distributed.breakpoint()
             trainable_params, all_param = get_nb_trainable_parameters(model)
             print(
                 f"trainable params: {trainable_params:,d} || all params: {all_param:,d} || trainable%: {100 * trainable_params / all_param:.4f}"
@@ -742,7 +730,6 @@ def train():
                 training_args.tune_vision_tower,
                 training_args.tune_mm_projector,
                 training_args.tune_region_extractor,
-                training_args.tune_vggt_decoder,
                 training_args.tune_points_projector,
             ]
         ):
@@ -796,7 +783,6 @@ def train():
         model.config.image_aspect_ratio = data_args.image_aspect_ratio
         model.config.mm_projector_lr = training_args.mm_projector_lr
         model.config.vision_tower_lr = training_args.vision_tower_lr
-        model.config.vggt_decoder_lr = training_args.vggt_decoder_lr
         if model_args.mm_use_im_start_end:
             num_new_tokens = tokenizer.add_tokens([DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN], special_tokens=True)
         assert not model_args.mm_use_im_patch_token
