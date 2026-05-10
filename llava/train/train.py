@@ -32,7 +32,7 @@ from transformers.utils import logging
 import llava.data.dataset as dataset
 import llava.data.datasets_mixture as datasets_mixture
 from llava import conversation as conversation_lib
-from llava.constants import IGNORE_INDEX, MM_BOS_EOS_TOKENS, DEFAULT_DEPTH_TOKEN
+from llava.constants import IGNORE_INDEX, MM_BOS_EOS_TOKENS
 from llava.data import make_supervised_data_module
 from llava.mm_utils import process_image
 from llava.model import LlavaLlamaConfig, LlavaLlamaModel
@@ -714,16 +714,6 @@ def train():
                 mprint("vggt decoder is not found")
             mprint(f"vision tower {training_args.tune_vision_tower}")
             mprint(f"mm projector {training_args.tune_mm_projector}")
-            if model.get_depth_tower():
-                model.get_depth_tower().requires_grad_(training_args.tune_depth_tower)
-                mprint(f"depth tower {training_args.tune_depth_tower}")
-            else:
-                mprint("depth tower is not found")
-            if model.get_depth_projector():
-                model.get_depth_projector().requires_grad_(training_args.tune_depth_projector)
-                mprint(f"depth projector {training_args.tune_depth_projector}")
-            else:
-                mprint("depth projector is not found")
             if model.get_perception_tower():
                 model.get_perception_tower().requires_grad_(False)
                 mprint(f"perception tower: False (should always be frozen)")
@@ -751,11 +741,8 @@ def train():
                 training_args.tune_language_model,
                 training_args.tune_vision_tower,
                 training_args.tune_mm_projector,
-                training_args.tune_top_down_selection,
                 training_args.tune_region_extractor,
                 training_args.tune_vggt_decoder,
-                training_args.tune_depth_tower,
-                training_args.tune_depth_projector,
                 training_args.tune_points_projector,
             ]
         ):
@@ -804,18 +791,7 @@ def train():
             assert perception_tower is not None, "perception tower is not found"
             data_args.perception_processor = perception_tower.image_processor
 
-        if model_args.enable_depth:
-            num_new_tokens = tokenizer.add_tokens([DEFAULT_DEPTH_TOKEN], special_tokens=True)
-            # record depth token id in media token ids
-            tokenizer.media_token_ids["depth"] = tokenizer.convert_tokens_to_ids(DEFAULT_DEPTH_TOKEN)
-            tokenizer.media_tokens["depth"] = DEFAULT_DEPTH_TOKEN
-        else:
-            num_new_tokens = 0
-        
         model.resize_token_embeddings(len(tokenizer))
-
-        if num_new_tokens > 0 and training_args.tune_depth_projector:
-            mprint(f"Add Depth token id: {tokenizer.media_token_ids['depth']}")
 
         model.config.image_aspect_ratio = data_args.image_aspect_ratio
         model.config.mm_projector_lr = training_args.mm_projector_lr

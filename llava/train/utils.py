@@ -97,10 +97,6 @@ def prepare_config_for_training(
         config.region_extractor_cfg = model_args.region_extractor
     if getattr(config, "vggt_decoder_cfg", None) is None:
         config.vggt_decoder_cfg = model_args.vggt_decoder
-    if getattr(config, "depth_tower_cfg", None) is None:
-        config.depth_tower_cfg = model_args.depth_tower
-    if getattr(config, "depth_projector_cfg", None) is None:
-        config.depth_projector_cfg = model_args.depth_projector
     # set default dtype
     config.model_dtype = torch.bfloat16 if training_args.bf16 else torch.float16
     config.model_dtype = config.model_dtype.__str__()
@@ -110,23 +106,15 @@ def prepare_config_for_training(
     config.tune_mm_projector = training_args.tune_mm_projector
     config.tune_region_extractor = training_args.tune_region_extractor
     config.tune_vggt_decoder = training_args.tune_vggt_decoder
-    config.tune_depth_tower = training_args.tune_depth_tower
-    config.tune_depth_projector = training_args.tune_depth_projector
     config.tune_points_projector = training_args.tune_points_projector
     config.enable_points = model_args.enable_points
     config.add_pe = model_args.add_pe
     config.normalize_points = model_args.normalize_points
     config.enable_points_align = model_args.enable_points_align
-    config.enable_depth = model_args.enable_depth
-    config.use_depth_tower = model_args.use_depth_tower
-    config.use_fixed_pinhole = model_args.use_fixed_pinhole
     config.enable_perception_loss = model_args.enable_perception_loss
     config.use_perception_tower = model_args.use_perception_tower
     data_args.enable_perception_loss = model_args.enable_perception_loss
     data_args.use_perception_tower = model_args.use_perception_tower
-
-    if getattr(config, "enable_depth", None) is not None:
-        data_args.enable_depth = model_args.enable_depth
 
     if getattr(config, "enable_points", None) is not None:
         data_args.enable_points = model_args.enable_points
@@ -136,9 +124,6 @@ def prepare_config_for_training(
 
     if getattr(config, "enable_points_align", None) is not None:
         data_args.enable_points_align = model_args.enable_points_align
-
-    if getattr(config, "use_fixed_pinhole", None) is not None:
-        data_args.use_fixed_pinhole = model_args.use_fixed_pinhole
 
     # RVILA
     config.enable_vggt_loss = training_args.enable_vggt_loss
@@ -183,15 +168,6 @@ def vision_resolution_elevation(model: PreTrainedModel, config: PretrainedConfig
             resolution=getattr(config, "vision_resolution", -1),
             interpolate_mode=getattr(config, "interpolate_mode", "linear"),
         )
-    depth_tower = model.get_depth_tower()
-    if depth_tower is not None and "radio" not in depth_tower.__class__.__name__.lower():
-        depth_tower._maybe_resize_pos_embeds(
-            model=depth_tower.vision_tower,
-            image_processor=depth_tower.image_processor,
-            resolution=getattr(config, "vision_resolution", -1),
-            interpolate_mode=getattr(config, "interpolate_mode", "linear"),
-        )
-
 def unit_test_rope_scaling(model: PreTrainedModel, config: PretrainedConfig, training_args: dataclass):
     return False
 

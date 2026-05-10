@@ -37,8 +37,8 @@ from hydra.utils import instantiate
 from transformers import AutoConfig, GenerationConfig, LogitsProcessor, PreTrainedModel
 from transformers.modeling_utils import ContextManagers, no_init_weights
 
-from llava.constants import DEFAULT_DEPTH_TOKEN, DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA, NUM_EXTRA_TOKENS_XVILA
-from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs, process_depth
+from llava.constants import DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA, NUM_EXTRA_TOKENS_XVILA
+from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs
 from llava.model.configuration_llava import LlavaConfig, ResponseFormat
 from llava.model.language_model.builder import build_llm_and_tokenizer
 from llava.model.multimodal_encoder.builder import build_vision_tower
@@ -79,19 +79,12 @@ class LlavaMetaModel(ABC):
         print(cfgs)
         if len(cfgs) == 3:
             llm_cfg, vision_tower_cfg, mm_projector_cfg = cfgs
-        elif len(cfgs) == 4:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg = cfgs
-        elif len(cfgs) == 5:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg = cfgs
         elif len(cfgs) == 6:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, depth_tower_cfg, depth_projector_cfg = cfgs
-        elif len(cfgs) == 7:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, depth_tower_cfg, depth_projector_cfg = cfgs
-        elif len(cfgs) == 8:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, depth_tower_cfg, depth_projector_cfg, points_projector_cfg = cfgs
+            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, points_projector_cfg = cfgs
         else:
             raise ValueError(
-                "`llm_cfg` `mm_projector_cfg` `vision_tower_cfg` `region_extractor_cfg` `vggt_decoder_cfg` `depth_tower_cfg` `depth_projector_cfg` `points_projector_cfg` not found in the config."
+                f"Expected 6 cfgs from get_model_config (llm, vision_tower, mm_projector, "
+                f"region_extractor, vggt_decoder, points_projector), got {len(cfgs)}."
             )
 
         self.llm, self.tokenizer = self._init_llm(llm_cfg, config, *args, **kwargs)
@@ -109,19 +102,7 @@ class LlavaMetaModel(ABC):
             else:
                 self.perception_tower = None
 
-        if hasattr(config, "enable_depth") and config.enable_depth:
-            self.depth_projector = build_mm_projector(depth_projector_cfg, config)
-        else:
-            self.depth_projector = None
-        if hasattr(config, "use_depth_tower") and config.use_depth_tower:
-            self.depth_tower = build_vision_tower(depth_tower_cfg, config)
-        else:
-            self.depth_tower = None
-
         print("self.perception_tower: ", self.perception_tower)
-
-        if hasattr(config, "tune_depth_tower") and config.tune_depth_tower:
-            assert hasattr(config, "use_depth_tower") and config.use_depth_tower, "tune_depth_tower must be set if use_depth_tower is True"
 
         # NOTE(ligeng): for xgrammer init, <image> <vila/video> and <vila/sentinel>
         if config.xvila_mode:
@@ -186,19 +167,11 @@ class LlavaMetaModel(ABC):
             config.model_dtype = model_dtype
 
         cfgs = get_model_config(config)
-        if len(cfgs) == 3:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg = cfgs
-        elif len(cfgs) == 4:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg = cfgs
-        elif len(cfgs) == 5:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg = cfgs
-        elif len(cfgs) == 6:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, depth_tower_cfg, depth_projector_cfg = cfgs
-        elif len(cfgs) == 8:
-            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, depth_tower_cfg, depth_projector_cfg, points_projector_cfg = cfgs
+        if len(cfgs) == 6:
+            llm_cfg, vision_tower_cfg, mm_projector_cfg, region_extractor_cfg, vggt_decoder_cfg, points_projector_cfg = cfgs
         else:
             raise ValueError(
-                "`llm_cfg` `mm_projector_cfg` `vision_tower_cfg` `region_extractor_cfg` `vggt_decoder_cfg` `depth_tower_cfg` `depth_projector_cfg` `points_projector_cfg` not found in the config."
+                f"Expected 6 cfgs from get_model_config, got {len(cfgs)}."
             )
 
         # print(llm_cfg, vision_tower_cfg, mm_projector_cfg); input("DEBUG load_pretrained")
@@ -220,8 +193,6 @@ class LlavaMetaModel(ABC):
             or hasattr(vlm, "mm_projector")
             or hasattr(vlm, "region_extractor")
             or hasattr(vlm, "vggt_decoder")
-            or hasattr(vlm, "depth_tower")
-            or hasattr(vlm, "depth_projector")
             or hasattr(vlm, "points_projector")
         ):
             if vlm.is_loaded:
@@ -234,27 +205,15 @@ class LlavaMetaModel(ABC):
         vlm.vggt_decoder = build_vggt_decoder(vggt_decoder_cfg, config)
         vlm.points_projector = build_points_projector(points_projector_cfg, config)
 
-        if hasattr(config, "enable_depth") and config.enable_depth:
-            vlm.depth_projector = build_mm_projector(depth_projector_cfg, config)
-        else:
-            vlm.depth_projector = None
-        if hasattr(config, "use_depth_tower") and config.use_depth_tower:
-            vlm.depth_tower = build_vision_tower(depth_tower_cfg, config)
-        else:
-            vlm.depth_tower = None
-
         self.post_config()
         self.is_loaded = True
 
-        # FIXME(ligeng, yunhao): llm should never be none here.
         assert (
             vlm.llm is not None
             or vlm.vision_tower is not None
             or vlm.mm_projector is not None
             or vlm.region_extractor is not None
             or vlm.vggt_decoder is not None
-            or vlm.depth_tower is not None
-            or vlm.depth_projector is not None
             or vlm.points_projector is not None
         ), "At least one of the components must be instantiated."
         return vlm
@@ -280,7 +239,7 @@ class LlavaMetaModel(ABC):
             print(f"saving vision_tower to {osp.join(output_dir, 'vision_tower')}")
             self.vision_tower.config._name_or_path = osp.join(output_dir, "vision_tower")
             vision_tower_state_dict = OrderedDict(
-                {k.split("vision_tower.vision_tower.")[-1]: v for k, v in state_dict.items() if "vision_tower" in k and "depth_tower" not in k and "perception_tower" not in k}
+                {k.split("vision_tower.vision_tower.")[-1]: v for k, v in state_dict.items() if "vision_tower" in k and "perception_tower" not in k}
             )
             self.vision_tower.vision_tower.save_pretrained(
                 os.path.join(output_dir, "vision_tower"),
@@ -322,34 +281,6 @@ class LlavaMetaModel(ABC):
             self.vggt_decoder.save_pretrained(os.path.join(output_dir, "vggt_decoder"), state_dict=vggt_decoder_state_dict)
             self.config.vggt_decoder_cfg = self.vggt_decoder.config
 
-        if self.get_depth_tower():
-            print(f"saving depth_tower to {osp.join(output_dir, 'depth_tower')}")
-            self.depth_tower.config._name_or_path = osp.join(output_dir, "depth_tower")
-            depth_tower_state_dict = OrderedDict(
-                {k.split("depth_tower.vision_tower.")[-1]: v for k, v in state_dict.items() if "depth_tower" in k}
-            )
-            self.depth_tower.vision_tower.save_pretrained(
-                os.path.join(output_dir, "depth_tower"),
-                state_dict=depth_tower_state_dict,
-            )
-            self.depth_tower.image_processor.save_pretrained(os.path.join(output_dir, "depth_tower"))
-            self.config.depth_tower_cfg = self.depth_tower.config
-            if hasattr(self.config.depth_tower_cfg, "auto_map"):
-                if "radio" not in self.get_depth_tower().__class__.__name__.lower():
-                    delattr(self.config.depth_tower_cfg, "auto_map")
-
-        if self.get_depth_projector():
-            print(f"saving depth_projector to {osp.join(output_dir, 'depth_projector')}")
-            self.depth_projector.config._name_or_path = osp.join(output_dir, "depth_projector")
-            depth_projector_state_dict = OrderedDict(
-                {k.split("depth_projector.")[-1]: v for k, v in state_dict.items() if "depth_projector" in k}
-            )
-            self.depth_projector.save_pretrained(
-                os.path.join(output_dir, "depth_projector"),
-                state_dict=depth_projector_state_dict,
-            )
-            self.config.depth_projector_cfg = self.depth_projector.config
-
         if self.get_points_projector():
             print(f"saving points_projector to {osp.join(output_dir, 'points_projector')}")
             self.points_projector.config._name_or_path = osp.join(output_dir, "points_projector")
@@ -358,16 +289,6 @@ class LlavaMetaModel(ABC):
             )
             self.points_projector.save_pretrained(os.path.join(output_dir, "points_projector"), state_dict=points_projector_state_dict)
             self.config.points_projector_cfg = self.points_projector.config
-
-        if hasattr(self.config, "enable_depth") and self.config.enable_depth:
-            self.config.enable_depth = True
-        else:
-            self.config.enable_depth = False
-
-        if hasattr(self.config, "use_depth_tower") and self.config.use_depth_tower:
-            self.config.use_depth_tower = True
-        else:
-            self.config.use_depth_tower = False
 
         ## update and save top-level config
         self.config._name_or_path = output_dir
@@ -414,18 +335,6 @@ class LlavaMetaModel(ABC):
             vggt_decoder = vggt_decoder[0]
         return vggt_decoder
 
-    def get_depth_tower(self):
-        depth_tower = getattr(self, "depth_tower", None)
-        if type(depth_tower) is list:
-            depth_tower = depth_tower[0]
-        return depth_tower
-
-    def get_depth_projector(self):
-        depth_projector = getattr(self, "depth_projector", None)
-        if type(depth_projector) is list:
-            depth_projector = depth_projector[0]
-        return depth_projector
-
     def get_points_projector(self):
         points_projector = getattr(self, "points_projector", None)
         return points_projector
@@ -443,10 +352,6 @@ class LlavaMetaModel(ABC):
             self.config.region_extractor_cfg = self.region_extractor.config
         if getattr(self.config, "vggt_decoder_cfg", None) is None and self.vggt_decoder is not None:
             self.config.vggt_decoder_cfg = self.vggt_decoder.config
-        if getattr(self.config, "depth_tower_cfg", None) is None and self.depth_tower is not None:
-            self.config.depth_tower_cfg = self.depth_tower.config
-        if getattr(self.config, "depth_projector_cfg", None) is None and self.depth_projector is not None:
-            self.config.depth_projector_cfg = self.depth_projector.config
         if getattr(self.config, "points_projector_cfg", None) is None and self.points_projector is not None:
             self.config.points_projector_cfg = self.points_projector.config
 
@@ -466,11 +371,6 @@ class LlavaMetaModel(ABC):
                 self.get_region_extractor().eval()
             if self.get_vggt_decoder() and not getattr(self.config, "tune_vggt_decoder", False):
                 self.get_vggt_decoder().eval()
-
-            if self.get_depth_tower() and not getattr(self.config, "tune_depth_tower", False):
-                self.get_depth_tower().eval()
-            if self.get_depth_projector() and not getattr(self.config, "tune_depth_projector", False):
-                self.get_depth_projector().eval()
             if self.get_points_projector() and not getattr(self.config, "tune_points_projector", False):
                 self.get_points_projector().eval()
 
@@ -589,7 +489,6 @@ class LlavaMetaModel(ABC):
         self,
         images,
         masks=None,
-        depths=None,
         points=None,
         block_sizes: Optional[Optional[Tuple[int, ...]]] = None,
         block_lengths: Optional[Optional[Tuple[int, ...]]] = None,
@@ -604,13 +503,13 @@ class LlavaMetaModel(ABC):
                 image_features = self.get_vision_tower()(images)
                 image_features = self.get_mm_projector()(image_features)
                 return image_features
-            elif self.get_depth_tower() is None and self.get_region_extractor() and self.get_points_projector() is None:
+            elif self.get_region_extractor() and self.get_points_projector() is None:
                 image_features = self.get_vision_tower()(images)
                 assert len(images) == len(masks), f"images: {len(images)}, masks: {len(masks)}"
                 mask_features, dummy_mask_features = self.get_region_extractor()(image_features, masks, block_lengths)
                 image_features = self.get_mm_projector()(image_features)
                 return image_features, mask_features, dummy_mask_features
-            elif self.get_depth_tower() is None and self.get_region_extractor() and self.get_points_projector() is not None:
+            elif self.get_region_extractor() and self.get_points_projector() is not None:
                 image_features = self.get_vision_tower()(images)
                 image_features_dim = int(image_features.size(1) ** 0.5)
                 
@@ -666,22 +565,6 @@ class LlavaMetaModel(ABC):
                 dummy_flattened_points = image_features.new_zeros(1, 1, 3)
                 dummy_points_features = self.get_points_projector()(dummy_flattened_points)
                 return image_features, mask_features, dummy_mask_features, dummy_points_features
-            elif self.get_depth_tower() is not None and self.get_region_extractor() is not None:
-                print("hit3!")
-                image_features = self.get_vision_tower()(images)
-                assert len(images) == len(masks), f"images: {len(images)}, masks: {len(masks)}"
-                mask_features, dummy_mask_features = self.get_region_extractor()(image_features, masks, block_lengths)
-                image_features = self.get_mm_projector()(image_features)
-                if len(depths) == 0:
-                    dummy = torch.zeros(images[0].shape, dtype=images[0].dtype, device=images[0].device)[None]
-                    dummy_depth_features = self.get_depth_tower()(dummy)
-                    dummy_depth_features = self.get_depth_projector()(dummy_depth_features)
-                    depth_features = None
-                else:
-                    depth_features = self.get_depth_tower()(depths)
-                    depth_features = self.get_depth_projector()(depth_features)
-                    dummy_depth_features = None
-                return image_features, mask_features, dummy_mask_features, depth_features, dummy_depth_features
 
 
     ## @yunhao: is there a better way to handle function call and attributes for llm?
@@ -882,27 +765,19 @@ class LlavaMetaForCausalLM(ABC):
                     if name == "image" and "block_sizes" in media_config[name]:
                         media_config[name]["block_sizes"].append(None)
                         media_config[name]["block_lengths"] = [1]
-                    if self.get_region_extractor() is not None and self.get_depth_tower() is None and self.get_points_projector() is None:
+                    if self.get_region_extractor() is not None and self.get_points_projector() is None:
                         dummy_image_features, _, dummy_mask_features = self.encoders[name](
                             [dummy], [None], media_config[name]
                         )
                         embeds["dummy"].extend(dummy_image_features)
                         embeds["dummy_mask"].extend(dummy_mask_features)
-                    elif self.get_region_extractor() is not None and self.get_depth_tower() is None and self.get_points_projector() is not None:
+                    elif self.get_region_extractor() is not None and self.get_points_projector() is not None:
                         dummy_image_features, _, dummy_mask_features, dummy_points_features = self.encoders[name].forward_points(
                             [dummy], [None], [], media_config[name]
                         )
                         embeds["dummy"].extend(dummy_image_features)
                         embeds["dummy_mask"].extend(dummy_mask_features)
                         embeds["dummy_points"].extend(dummy_points_features)
-                    elif self.get_region_extractor() is not None and self.get_depth_tower() is not None:
-                        dummy_image_features, _, dummy_mask_features, _, dummy_depth_features = self.encoders[name].forward_depth(
-                            [dummy], [None], [], media_config[name]
-                        )
-                        embeds["dummy"].extend(dummy_image_features)
-                        embeds["dummy_mask"].extend(dummy_mask_features)
-                        embeds["dummy_depth"].extend(dummy_depth_features)
-                        print("Doing dummy input because no image in this batch")
                     else:
                         dummy_image_features = self.encoders[name].forward_nvila(
                             [dummy], media_config[name]
@@ -912,7 +787,7 @@ class LlavaMetaForCausalLM(ABC):
 
             if name == "image":
                 assert len(media[name]) == len(media["mask"]), f"media image: {len(media[name])}, media mask: {len(media['mask'])}"
-                if self.get_region_extractor() is not None and self.get_depth_tower() is None and self.get_points_projector() is None:
+                if self.get_region_extractor() is not None and self.get_points_projector() is None:
                     image_features, mask_features, dummy_mask_features = self.encoders[name](
                         media[name], media["mask"], media_config[name]
                     )
@@ -920,7 +795,7 @@ class LlavaMetaForCausalLM(ABC):
                     embeds["mask"] = deque(mask_features)
                     if len(mask_features) == 0:
                         embeds["dummy_mask"].extend(dummy_mask_features)
-                elif self.get_region_extractor() is not None and self.get_depth_tower() is None and self.get_points_projector() is not None:
+                elif self.get_region_extractor() is not None and self.get_points_projector() is not None:
                     image_features, mask_features, dummy_mask_features, dummy_points_features = self.encoders[name].forward_points(
                         media[name], media["mask"], media["points"], media_config[name]
                     )
@@ -929,21 +804,6 @@ class LlavaMetaForCausalLM(ABC):
                     # force use dummy_features
                     embeds["dummy_mask"].extend(dummy_mask_features)
                     embeds["dummy_points"].extend(dummy_points_features)
-                    # if len(mask_features) == 0:
-                    #     embeds["dummy_mask"].extend(dummy_mask_features)
-                    # if len(dummy_points_features) == 0:
-                    #     embeds["dummy_points"].extend(dummy_points_features)
-                elif self.get_region_extractor() is not None and self.get_depth_tower() is not None:
-                    image_features, mask_features, dummy_mask_features, depth_features, dummy_depth_features = self.encoders[name].forward_depth(
-                        media[name], media["mask"], media["depth"], media_config[name]
-                    )
-                    embeds["image"] = deque(image_features)
-                    embeds["mask"] = deque(mask_features)
-                    embeds["depth"] = deque(depth_features)
-                    if len(mask_features) == 0:
-                        embeds["dummy_mask"].extend(dummy_mask_features)
-                    if len(depth_features) == 0:
-                        embeds["dummy_depth"].extend(dummy_depth_features)
                 else:
                     # NOTE(anchiehc): this is a hack to backward support nvila
                     image_features = self.encoders[name].forward_nvila(media[name], media_config[name])
@@ -1266,12 +1126,6 @@ class LlavaMetaForCausalLM(ABC):
 
         return [xgr.contrib.hf.LogitsProcessor(compiled_grammar)]
 
-    def init_depth_model(self):
-        from transformers import AutoImageProcessor, AutoModelForDepthEstimation
-        depth_processor = AutoImageProcessor.from_pretrained("depth-anything/Depth-Anything-V2-Large-hf")
-        depth_model = AutoModelForDepthEstimation.from_pretrained("depth-anything/Depth-Anything-V2-Large-hf")
-        return depth_processor, depth_model
-
     def init_vggt_model(self):
         # add vggt library path to sys.path
         import sys
@@ -1312,11 +1166,9 @@ class LlavaMetaForCausalLM(ABC):
         generation_config: Optional[GenerationConfig] = None,
         response_format: Optional[ResponseFormat] = None,
         return_image_hidden: bool = False,
-        use_depth: bool = True,
         use_points: bool = False,
         init_vggt_model: bool = False,
         init_pi3_model: bool = False,
-        init_depth_model: bool = True,
         streaming_cot: bool = False,
         cot_return_full_output: bool = False,
         append_cot_prefix: bool = False,
@@ -1325,17 +1177,8 @@ class LlavaMetaForCausalLM(ABC):
         if isinstance(dtype, str):
             dtype = eval(dtype)
 
-        # if self.get_points_projector() is not None and use_points and init_vggt_model:
-        #     if not hasattr(self, "vggt_model"):
-        #         self.vggt_model = self.init_vggt_model()
-
-        # if self.get_points_projector() is not None and use_points and init_pi3_model:
-        #     if not hasattr(self, "pi3_model"):
-        #         self.pi3_model = self.init_pi3_model()
-        
         for items in prompt:
             if isinstance(items, Video) or use_points:
-                use_depth = False
                 use_points = True
         if use_points:
             if not hasattr(self, "pi3_model"):
@@ -1353,30 +1196,6 @@ class LlavaMetaForCausalLM(ABC):
         # Extract media from the conversation
         # TODO (extract and preprocess should be done together, as the preprocess of image and video can be different, i.e. when dynamic res is used)
         media = extract_media(conversation, self.config, append_cot_prefix=(streaming_cot and append_cot_prefix))
-
-        # to compat with SVILA, check if depth is provided / provide if not
-        if self.get_points_projector() is not None and "depth" not in media and use_depth:
-            # if no depth model then init one
-            if not hasattr(self, "depth_estimator"):
-                self.depth_processor, self.depth_estimator = self.init_depth_model()
-                self.depth_estimator.to(self.vision_tower.device)
-
-            for pil_image in media["image"]:
-                if pil_image.mode != "RGB":
-                    pil_image = pil_image.convert("RGB")
-                depth_inputs = self.depth_processor(images=pil_image, return_tensors="pt").to(
-                    self.depth_estimator.device
-                )
-                raw_depth = self.depth_estimator(**depth_inputs)
-                post_depth = self.depth_processor.post_process_depth_estimation(
-                    raw_depth,
-                    target_sizes=[(pil_image.height, pil_image.width)],
-                )[0]["predicted_depth"]
-
-                normed_depth = (1 - (post_depth - post_depth.min()) / (post_depth.max() - post_depth.min())) * 255.0
-                normed_depth = normed_depth.cpu().numpy().astype(np.uint8)
-                media["depth"].append(PIL.Image.fromarray(normed_depth))
-                print("Appended depth to media.")
 
         # Process media
         media_config = defaultdict(dict)
@@ -1491,25 +1310,6 @@ class LlavaMetaForCausalLM(ABC):
 
                 #     conversation[0]["value"] = new_text
                 #     return conversation
-                # if use_depth:
-                #     conversation = replace_last_image(conversation, len(media["depth"]))
-                #     print(conversation[0]["value"])
-
-            elif name == "depth":
-                self.config.image_processor = self.vision_tower.image_processor
-                if self.config.use_fixed_pinhole:
-                    print("Using fixed pinhole for depth")
-                xyzs = [process_depth(depth, use_fixed_pinhole=self.config.use_fixed_pinhole) for depth in media["depth"]]
-                if len(media["depth"]) == 1 and self.config.image_aspect_ratio in ["dynamic", "dynamic_s2"]:
-                    if self.config.image_aspect_ratio == "dynamic":
-                        processed_xyzs = dynamic_process_xyzs(xyzs, self.config)  # processed_xyzs = (x,448,448,3)
-                    else:
-                        raise NotImplementedError(f"dynamic_s2 not yet supported")
-                else:
-                    processed_xyzs = process_xyzs(xyzs, self.vision_tower.image_processor, self.config)
-                media["points"] = [xyz.cuda().to(dtype) for xyz in processed_xyzs]
-                media.pop("depth")
-
             elif name == "mask":
                 if self.config.image_aspect_ratio == "dynamic_s2":
                     raise NotImplementedError("Dynamic S2 is not supported for mask")
@@ -1581,13 +1381,6 @@ class LlavaMetaForCausalLM(ABC):
                     media_config["image"]["spatial_feature_block_lengths"] = block_lengths
             else:
                 raise ValueError(f"Unsupported media type: {name}")
-
-        # if use_depth:
-        #     depth_str = "<depth>\n" * len(media["depth"])
-        #     new_conv = conversation[0]["value"].rsplit(f"{DEFAULT_IMAGE_TOKEN}", 1)
-        #     new_conv = f"{DEFAULT_IMAGE_TOKEN}\n{depth_str}".join(new_conv)
-        #     conversation[0]["value"] = new_conv
-        #     print(conversation[0]["value"])
 
         # Add placeholder for mask
         if "mask" not in media and "image" in media:

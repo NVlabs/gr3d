@@ -32,18 +32,13 @@ class LlavaConfig(PretrainedConfig):
         mm_projector_cfg=None,
         region_extractor_cfg=None,
         vggt_decoder_cfg=None,
-        depth_tower_cfg=None,
-        depth_projector_cfg=None,
         points_projector_cfg=None,
         speech_mm_projector_cfg=None,
         sound_mm_projector_cfg=None,
         perception_tower_cfg=None,
-        enable_depth=None,
-        use_depth_tower=None,
         enable_points=None,
         add_pe=True,
         normalize_points=None,
-        use_fixed_pinhole=None,
         enable_points_align=None,
         enable_perception_loss=None,
         use_perception_tower=None,
@@ -127,10 +122,6 @@ class LlavaConfig(PretrainedConfig):
         # RVILA
         self.region_extractor_cfg = region_extractor_cfg
         self.vggt_decoder_cfg = vggt_decoder_cfg
-        self.depth_tower_cfg = depth_tower_cfg
-        self.depth_projector_cfg = depth_projector_cfg
-        self.enable_depth = enable_depth
-        self.use_depth_tower = use_depth_tower
         self.enable_perception_loss = enable_perception_loss
         self.use_perception_tower = use_perception_tower
         self.perception_vision_select_layer = perception_vision_select_layer
@@ -140,7 +131,6 @@ class LlavaConfig(PretrainedConfig):
         self.enable_points = enable_points
         self.normalize_points = normalize_points
         self.enable_points_align = enable_points_align
-        self.use_fixed_pinhole = use_fixed_pinhole
         self.add_pe = add_pe
 
 

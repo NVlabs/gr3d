@@ -148,12 +148,6 @@ def load_pretrained_model(
         if vggt_decoder is not None:
             vggt_decoder.to(device=device, dtype=torch.float16)
         image_processor = vision_tower.image_processor
-        depth_tower = model.get_depth_tower()
-        if depth_tower is not None:
-            depth_tower.to(device=device, dtype=torch.float16)
-        depth_projector = model.get_depth_projector()
-        if depth_projector is not None:
-            depth_projector.to(device=device, dtype=torch.float16)
         perception_tower = model.get_perception_tower()
         if perception_tower is not None:
             perception_tower.to(device=device, dtype=torch.float16)

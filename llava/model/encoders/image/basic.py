@@ -92,44 +92,6 @@ class BasicImageEncoder(BaseEncoder):
         return rt_image_features, rt_mask_features, rt_dummy_mask_features, rt_dummy_points_features
 
 
-    def forward_depth(
-        self, images: List[torch.Tensor], masks: List[torch.Tensor], depths: List[torch.Tensor], config: Dict[str, Any]
-    ) -> Tuple[List[torch.Tensor], List[torch.Tensor], List[torch.Tensor], List[torch.Tensor], List[torch.Tensor]]:
-        images = torch.stack(images, dim=0)
-        if len(depths) == 0:
-            depths = []
-        else:
-            depths = torch.stack(depths, dim=0)
-        image_features, mask_features, dummy_mask_features, depth_features, dummy_depth_features = self.parent.encode_images(
-            images,
-            masks,
-            depths,
-            block_sizes=config.get("block_sizes"),
-            block_lengths=config.get("block_lengths"),
-        )
-        process_features = partial(
-            self._process_features,
-            start_token_embeds=self.embed_tokens(self.start_tokens),
-            end_token_embeds=self.embed_tokens(self.end_tokens),
-        )
-        rt_image_features = [process_features(f) for f in image_features]
-        rt_dummy_mask_features = [d[None, ...] for d in dummy_mask_features]
-
-        if depth_features is not None:
-            rt_depth_features = [process_features(f) for f in depth_features]
-        else:
-            rt_depth_features = []
-        if dummy_depth_features is not None:
-            rt_dummy_depth_features = [d[None, ...] for d in dummy_depth_features]
-        else:
-            rt_dummy_depth_features = []
-        if mask_features is not None:
-            rt_mask_features = [m[None, ...] for m in mask_features]
-        else:
-            rt_mask_features = []
-        return rt_image_features, rt_mask_features, rt_dummy_mask_features, rt_depth_features, rt_dummy_depth_features
-
-
     def forward_nvila(
         self,
         images: List[torch.Tensor],

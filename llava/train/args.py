@@ -66,9 +66,6 @@ class ModelArguments:
     region_extractor: Optional[str] = field(default=None)
     vggt_decoder: Optional[str] = field(default=None)
 
-    depth_tower: Optional[str] = field(default=None)
-    depth_projector: Optional[str] = field(default=None)
-
     speech_mm_projector: Optional[str] = field(default="mlp")
     sound_mm_projector: Optional[str] = field(default="mlp")
     mm_use_im_start_end: bool = field(default=False)
@@ -233,8 +230,6 @@ class ModelArguments:
     second_order_quant_type: Optional[str] = field(default=None)
     epsilon_optimizer: float = field(default=1e-15)
 
-    enable_depth: bool = field(default=False)
-    use_depth_tower: bool = field(default=False)
     enable_perception_loss: bool = field(default=False)
     use_perception_tower: bool = field(default=False)
     perception_vision_select_layer: Optional[int] = field(default=None)
@@ -245,7 +240,6 @@ class ModelArguments:
     normalize_points: bool = field(default=False)
     points_projector: Optional[str] = field(default=None)
     enable_points_align: bool = field(default=True)
-    use_fixed_pinhole: bool = field(default=False)
 
     add_pe: bool = field(default=True)
 
@@ -260,8 +254,6 @@ class TrainingArguments(transformers.TrainingArguments):
     tune_mm_projector: bool = field(default=False)
     tune_region_extractor: bool = field(default=False)
     tune_vggt_decoder: bool = field(default=False)
-    tune_depth_tower: bool = field(default=False)
-    tune_depth_projector: bool = field(default=False)
     tune_points_projector: bool = field(default=False)
     model_dtype: str = field(default="torch.bfloat16")
     model_max_length: int = field(
