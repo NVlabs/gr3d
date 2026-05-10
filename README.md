@@ -23,7 +23,7 @@ model on a single image with user-supplied intrinsics. Two modes:
 3D boxes for every instance of `<query>` it finds in the image:
 
 ```bash
-python demo/detect3d.py --model-path /path/to/cvpr-det-v0 detect --query chair
+python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d detect --query chair
 ```
 
 Output (3-panel: 2D / 3D rendered / top-down):
@@ -37,7 +37,7 @@ and returns the 3D box of whatever's inside — the category is inferred from th
 region:
 
 ```bash
-python demo/detect3d.py --model-path /path/to/cvpr-det-v0 \
+python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d \
     region --bbox 336,255,507,509
 ```
 
