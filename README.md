@@ -107,3 +107,14 @@ Per-image visualizations are written to
 top-down view). Example from the KITTI run:
 
 ![Example evaluation visualization](assets/4948.jpg)
+
+## Citation
+
+```bibtex
+@inproceedings{gr3d,
+  title={Grounded 3D-Aware Spatial Vision-Language Modeling},
+  author={Cheng, An-Chieh and Fu, Yang and Ji, Yatai and Zhu, Ligeng and Zhan, Guanqi and Zhang, Zhuoyang and Yang, Zhaojing and Han, Song and Lu, Yao and Molchanov, Pavlo and Murali, Vidya Nariyambut and Kautz, Jan and Wang, Xiaolong and Yin, Hongxu and Liu, Sifei},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  year={2026}
+}
+```
