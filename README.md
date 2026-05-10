@@ -14,6 +14,37 @@ extracts its visual embedding, and reinserts a region token into the text
 sequence, enabling step-by-step spatial reasoning with dynamically refreshed
 visual cues.
 
+## Quick Demo
+
+`demo/detect3d.py` is a minimal standalone (non-gradio) script that runs the
+model on a single image with user-supplied intrinsics. Two modes:
+
+**detect** — open-set 3D detection by category. The model streams paired 2D /
+3D boxes for every instance of `<query>` it finds in the image:
+
+```bash
+python demo/detect3d.py --model-path /path/to/cvpr-det-v0 detect --query chair
+```
+
+Output (3-panel: 2D / 3D rendered / top-down):
+
+![detect mode example](assets/demo_detect_chair.jpg)
+
+**region** — region-prompted 3D box prediction. Give it a 2D bbox in absolute
+pixel coordinates; the model conditions on that region (via the `<mask>` token
+paired with a `Mask("bbox", ...)` media) and returns the 3D box of whatever's
+inside:
+
+```bash
+python demo/detect3d.py --model-path /path/to/cvpr-det-v0 \
+    region --bbox 245,135,370,270 --query backpack
+```
+
+![region mode example](assets/demo_region_backpack.jpg)
+
+Defaults: `--image demo/demo_image.jpg`, `--K "[[529.5,0,365],[0,529.5,265],[0,0,1]]"`.
+Visualizations land in `demo/out/visualize/<mode>/<image_id>.jpg`.
+
 ## Omni3D 3D Detection Evaluation
 
 The `cotdet3d_*@all@gt` evaluation tasks reproduce 3D detection metrics on the
