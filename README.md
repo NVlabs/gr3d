@@ -111,7 +111,7 @@ top-down view). Example from the KITTI run:
 ## Citation
 
 ```bibtex
-@inproceedings{gr3d,
+@inproceedings{cheng2026gr3d,
   title={Grounded 3D-Aware Spatial Vision-Language Modeling},
   author={Cheng, An-Chieh and Fu, Yang and Ji, Yatai and Zhu, Ligeng and Zhan, Guanqi and Zhang, Zhuoyang and Yang, Zhaojing and Han, Song and Lu, Yao and Molchanov, Pavlo and Murali, Vidya Nariyambut and Kautz, Jan and Wang, Xiaolong and Yin, Hongxu and Liu, Sifei},
   booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
@@ -120,22 +120,22 @@ top-down view). Example from the KITTI run:
 
 @inproceedings{cheng2026sr3d,
   title={3D Aware Region Prompted Vision Language Model},
-  author={An-Chieh Cheng and Yang Fu and Yukang Chen and Zhijian Liu and Xiaolong Li and Subhashree Radhakrishnan and Song Han and Yao Lu and Jan Kautz and Pavlo Molchanov and Hongxu Yin and Xiaolong Wang and Sifei Liu},
+  author={Cheng, An-Chieh and Fu, Yang and Chen, Yukang and Liu, Zhijian and Li, Xiaolong and Radhakrishnan, Subhashree and Han, Song and Lu, Yao and Kautz, Jan and Molchanov, Pavlo and Yin, Hongxu and Wang, Xiaolong and Liu, Sifei},
   booktitle={International Conference on Learning Representations},
-  year={2026},
+  year={2026}
 }
 
 @inproceedings{cheng2024spatialrgpt,
   title={SpatialRGPT: Grounded Spatial Reasoning in Vision-Language Models},
   author={Cheng, An-Chieh and Yin, Hongxu and Fu, Yang and Guo, Qiushan and Yang, Ruihan and Kautz, Jan and Wang, Xiaolong and Liu, Sifei},
-  booktitle={NeurIPS},
+  booktitle={Advances in Neural Information Processing Systems},
   year={2024}
 }
 ```
 
 ## Acknowledgements
 
-This project is built upon
+This project is built upon several great open-source efforts:
 [NVILA](https://github.com/NVlabs/VILA),
 [Omni3D](https://github.com/facebookresearch/omni3d),
 [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL),
