@@ -1,0 +1,27 @@
+# Omni3D evaluation config.
+#
+# Used by:
+#   - llava/eval/model_cotdet3d.py        (stage 1: inference)
+#   - llava/eval/eval_ovmono3d.py         (stage 2: scoring via cubercnn Omni3DEvaluationHelper)
+#
+# How paths resolve:
+#   omni3d_root   joined with each splits.<name> entry to locate the GT JSON.
+#   image_root    joined with the `file_path` field inside each GT JSON entry.
+#   Both default to ./data and can be overridden by the OMNI3D_DATA_ROOT env var,
+#   or by editing this file directly. CLI flag --omni3d-root takes precedence over both.
+#
+# Expected layout under omni3d_root:
+#   <omni3d_root>/Omni3D/KITTI_test.json
+#   <omni3d_root>/KITTI_object/...     # raw images, paths come from KITTI_test.json's file_path field
+#   <omni3d_root>/SUNRGBD/...
+#   ...
+omni3d_root: ${OMNI3D_DATA_ROOT:./data}
+image_root: ${OMNI3D_DATA_ROOT:./data}
+
+splits:
+  KITTI_test: Omni3D/KITTI_test.json
+  ARKitScenes_test: Omni3D/ARKitScenes_test.json
+  SUNRGBD_test: Omni3D/SUNRGBD_test.json
+  Objectron_test: Omni3D/Objectron_test.json
+  nuScenes_test: Omni3D/nuScenes_test.json
+  Hypersim_test: Omni3D/Hypersim_test.json
