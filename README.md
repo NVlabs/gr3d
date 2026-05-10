@@ -14,6 +14,16 @@ extracts its visual embedding, and reinserts a region token into the text
 sequence, enabling step-by-step spatial reasoning with dynamically refreshed
 visual cues.
 
+## Installation
+
+```bash
+./environment_setup.sh ENV
+```
+
+Creates a conda env named `ENV` with everything needed for both the demo and
+the Omni3D evaluation: torch 2.3.0 + cu121, flash-attn, the vendored
+`3rd_party/cubercnn/`, plus PyTorch3D / Detectron2 built from source.
+
 ## Quick Demo
 
 `demo/detect3d.py` is a minimal standalone (non-gradio) script that runs the
@@ -54,13 +64,7 @@ Visualizations land in `demo/out/visualize/<mode>/<image_id>.jpg`.
 The `cotdet3d_*@all@gt` evaluation tasks reproduce 3D detection metrics on the
 Omni3D test splits (KITTI, SUN RGB-D, ARKitScenes, Objectron, nuScenes, Hypersim).
 
-### 1. Install evaluation dependencies
-
-`bash environment_setup.sh gr3d` already installs everything needed for the eval
-path: the vendored `3rd_party/cubercnn/` plus PyTorch3D and Detectron2 (built
-from source against the pinned `torch==2.3.0+cu121`).
-
-### 2. Point at your Omni3D data
+### 1. Point at your Omni3D data
 
 Follow the official Omni3D data prep instructions to download the per-dataset
 JSON annotations and raw images:
@@ -86,7 +90,7 @@ $OMNI3D_DATA_ROOT/
 └── ...
 ```
 
-### 3. Run
+### 2. Run
 
 ```bash
 bash scripts/v1_5/eval/cotdet3d.sh KITTI@all@gt /path/to/checkpoint
