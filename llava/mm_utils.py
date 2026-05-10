@@ -654,18 +654,6 @@ def dynamic_process_images_and_prompt(images, prompt, data_args, image_folder=No
         prompt = prompt.replace(DEFAULT_IMAGE_TOKEN, "")
     return all_images, prompt, block_lengths
 
-def dynamic_process_images_for_perception(images, data_args, image_folder=None, max_tiles=None):
-    all_images = []
-    for img in images:
-        processed_images = process_image(img, data_args, image_folder, enable_dynamic_res=True, max_tiles=max_tiles, is_perception=True)
-        all_images.append(processed_images)
-    if all_images:
-        all_images = torch.cat(all_images)
-    else:
-        all_images = None
-    return all_images
-
-
 def dynamic_s2_process_images_and_prompt(images, prompt, data_args, image_folder=None):
     idx = 0
     all_images = []
@@ -683,12 +671,9 @@ def dynamic_s2_process_images_and_prompt(images, prompt, data_args, image_folder
 
 
 def process_image(
-    image_file, data_args, image_folder, enable_dynamic_res=False, enable_dynamic_s2=False, max_tiles=None, box=None, is_perception=False
+    image_file, data_args, image_folder, enable_dynamic_res=False, enable_dynamic_s2=False, max_tiles=None, box=None
 ):
-    if is_perception:
-        processor = data_args.perception_processor
-    else:
-        processor = data_args.image_processor
+    processor = data_args.image_processor
 
     if isinstance(image_file, str):
         if image_folder is not None:
@@ -724,11 +709,7 @@ def process_image(
             max_num = max_tiles
         else:
             max_num = data_args.max_tiles
-        if is_perception:
-            # quick hack to use 448 for perception loss so that the number of tiles is the sanme as vision part
-            images = dynamic_preprocess(image, min_num=data_args.min_tiles, max_num=max_num, image_size=448)
-        else:
-            images = dynamic_preprocess(image, min_num=data_args.min_tiles, max_num=max_num, image_size=crop_size["height"])
+        images = dynamic_preprocess(image, min_num=data_args.min_tiles, max_num=max_num, image_size=crop_size["height"])
         images = [processor.preprocess(image, return_tensors="pt")["pixel_values"][0] for image in images]
         return torch.stack(images)
 
@@ -773,13 +754,10 @@ def process_image(
         return image
 
 
-def process_images(images, image_processor, model_cfg, enable_dynamic_res=False, max_tiles=None, is_perception=False):
-    if is_perception:
-        model_cfg.perception_processor = image_processor
-    else:
-        model_cfg.image_processor = image_processor
+def process_images(images, image_processor, model_cfg, enable_dynamic_res=False, max_tiles=None):
+    model_cfg.image_processor = image_processor
     new_images = [
-        process_image(image, model_cfg, None, enable_dynamic_res=enable_dynamic_res, max_tiles=max_tiles, is_perception=is_perception)
+        process_image(image, model_cfg, None, enable_dynamic_res=enable_dynamic_res, max_tiles=max_tiles)
         for image in images
     ]
 

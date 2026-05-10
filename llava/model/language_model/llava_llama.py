@@ -138,7 +138,7 @@ class LlavaLlamaModel(LlavaMetaModel, LlavaMetaForCausalLM, PreTrainedModel):
             position_ids=position_ids,
             past_key_values=past_key_values,
             labels=labels,
-            output_hidden_states=(self.training and getattr(self.config, "enable_perception_loss", False)),
+            output_hidden_states=False,
             **kwargs,
         )
 

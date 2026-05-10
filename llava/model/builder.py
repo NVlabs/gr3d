@@ -145,9 +145,6 @@ def load_pretrained_model(
         if region_extractor is not None:
             region_extractor.to(device=device, dtype=torch.float16)
         image_processor = vision_tower.image_processor
-        perception_tower = model.get_perception_tower()
-        if perception_tower is not None:
-            perception_tower.to(device=device, dtype=torch.float16)
         points_projector = model.get_points_projector()
         if points_projector is not None:
             points_projector.to(device=device, dtype=torch.float16)

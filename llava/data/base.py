@@ -10,7 +10,6 @@ from transformers import PreTrainedTokenizer
 
 from llava.mm_utils import (
     dynamic_process_images_and_prompt,
-    dynamic_process_images_for_perception,
     dynamic_process_masks,
     dynamic_s2_process_images_and_prompt,
     get_original_image_size,
@@ -20,7 +19,6 @@ from llava.mm_utils import (
     dynamic_process_xyzs,
     check_and_resize_pointmaps,
     normalize_list_of_coords,
-    process_depth,
 )
 
 # from llava.utils.tokenizer import preprocess_conversation
@@ -54,9 +52,6 @@ def _process_mask(masks: List[Any], image_hw: tuple, data_args: DataArguments) -
 
 def _process_image(images: List[Any], data_args: DataArguments) -> torch.Tensor:
     return process_images(images, data_args.image_processor, data_args)
-
-def _process_image_for_perception(images: List[Any], data_args: DataArguments) -> torch.Tensor:
-    return process_images(images, data_args.perception_processor, data_args, is_perception=True)
 
 def _process_video(videos: List[Any], data_args: DataArguments) -> torch.Tensor:
     return [_process_image(video, data_args) for video in videos]
@@ -220,28 +215,10 @@ class BaseDataset(Dataset):
                 original_image_sizes = [get_original_image_size(img) for img in media["image"]]
                 spatial_feature_block_lengths = block_lengths.copy()
 
-                if self.data_args.enable_perception_loss:
-                    if self.enable_dynamic_res_s2:
-                        raise NotImplementedError("Dynamic res s2 not implemented for perception")
-                    elif self.enable_dynamic_res and self.data_args.image_aspect_ratio == "dynamic":
-                        processed_perception_images = dynamic_process_images_for_perception(media["image"], self.data_args)
-                    else:
-                        processed_perception_images = _process_image_for_perception(media["image"], self.data_args)
-
             """
             if "depth" in media:
                 processed_depths = _process_image(media["depth"], self.data_args)
             """
-
-            if ("depth" in media) and self.data_args.enable_points:
-                xyzs = [process_depth(depth, use_fixed_pinhole=self.data_args.use_fixed_pinhole) for depth in media["depth"]]
-                xyzs = check_and_resize_pointmaps(xyzs, media["image"])
-                if self.enable_dynamic_res_s2:
-                    raise NotImplementedError("Dynamic res s2 not implemented for depth")
-                elif self.enable_dynamic_res and self.data_args.image_aspect_ratio == "dynamic" and len(media["image"]) == 1:
-                    processed_xyzs = dynamic_process_xyzs(xyzs, self.data_args)  # processed_xyzs = (x,448,448,3)
-                else:
-                    processed_xyzs = _process_xyz(xyzs, self.data_args)
 
             if "points" in media:
                 if "image" in media:
@@ -512,10 +489,6 @@ class BaseDataset(Dataset):
                 data["image"] = processed_images
                 if "image" in media:
                     data["original_image_sizes"] = original_image_sizes
-
-                if self.data_args.enable_perception_loss:
-                    data["perception_image"] = processed_perception_images
-                    assert processed_perception_images.size(0) == processed_images.size(0), f"perception_image: {processed_perception_images.shape}, image: {processed_images.shape}"
 
             # if "video" in media:
             #     if (

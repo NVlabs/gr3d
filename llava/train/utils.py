@@ -108,10 +108,6 @@ def prepare_config_for_training(
     config.add_pe = model_args.add_pe
     config.normalize_points = model_args.normalize_points
     config.enable_points_align = model_args.enable_points_align
-    config.enable_perception_loss = model_args.enable_perception_loss
-    config.use_perception_tower = model_args.use_perception_tower
-    data_args.enable_perception_loss = model_args.enable_perception_loss
-    data_args.use_perception_tower = model_args.use_perception_tower
 
     if getattr(config, "enable_points", None) is not None:
         data_args.enable_points = model_args.enable_points

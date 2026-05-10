@@ -32,9 +32,6 @@ class DataCollator:
         if self.data_args.enable_points:
             media["points"] = []
 
-        if self.data_args.enable_perception_loss:
-            media["perception_image"] = []
-
         for instance in instances:
             if isinstance(instance["input_ids"], torch.Tensor):
                 input_ids.append(instance["input_ids"])
@@ -75,7 +72,7 @@ class DataCollator:
         # Check if the number of media objects (or the number of block sizes) matches the number of media tokens
         for name in media:
             for k in range(batch_size):
-                if name == "vggt_feature" or name == "mask" or name == "perception_image" or name == "points":
+                if name == "vggt_feature" or name == "mask" or name == "points":
                     # TODO(anchiehc): handle vggt feature checking later
                     continue
                 if name == "image" and not all([_ is None for _ in block_sizes[k]]):
@@ -134,7 +131,7 @@ class DataCollator:
                 else:
                     actual = len(media[name][k])
                     # NOTE(anchiehc): for vggt feature and mask, we use the same number of image tokens as the number of image tokens in the input_ids
-                    if name in ["vggt_feature", "mask", "perception_image", "points"]:
+                    if name in ["vggt_feature", "mask", "points"]:
                         expected = (input_ids[k] == self.tokenizer.media_token_ids["image"]).sum().item()
                     else:
                         expected = (input_ids[k] == self.tokenizer.media_token_ids[name]).sum().item()

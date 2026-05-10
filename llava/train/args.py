@@ -69,7 +69,6 @@ class ModelArguments:
     sound_mm_projector: Optional[str] = field(default="mlp")
     mm_use_im_start_end: bool = field(default=False)
     unified_audio_encoder: bool = field(default=False)
-    xvila_mode: bool = field(default=False)
     mm_use_bos_eos_tokens: bool = field(default=False)
     mm_use_im_patch_token: bool = field(default=False)
     mm_vision_select_layer: Optional[int] = field(default=-1)  # default to the last layer
@@ -228,12 +227,6 @@ class ModelArguments:
     second_order_bit: Optional[str] = field(default=None)
     second_order_quant_type: Optional[str] = field(default=None)
     epsilon_optimizer: float = field(default=1e-15)
-
-    enable_perception_loss: bool = field(default=False)
-    use_perception_tower: bool = field(default=False)
-    perception_vision_select_layer: Optional[int] = field(default=None)
-    perception_vision_select_feature: Optional[str] = field(default=None)
-    perception_tower: Optional[str] = field(default=None)
 
     enable_points: bool = field(default=False)
     normalize_points: bool = field(default=False)

@@ -37,7 +37,7 @@ from hydra.utils import instantiate
 from transformers import AutoConfig, GenerationConfig, LogitsProcessor, PreTrainedModel
 from transformers.modeling_utils import ContextManagers, no_init_weights
 
-from llava.constants import DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA, NUM_EXTRA_TOKENS_XVILA
+from llava.constants import DEFAULT_IMAGE_TOKEN, IGNORE_INDEX, NUM_EXTRA_TOKENS_VILA
 from llava.mm_utils import process_image, process_images, dynamic_process_masks, process_masks, normalize_list_of_coords, check_and_resize_pointmaps, dynamic_process_xyzs, process_xyzs
 from llava.model.configuration_llava import LlavaConfig, ResponseFormat
 from llava.model.language_model.builder import build_llm_and_tokenizer
@@ -89,22 +89,8 @@ class LlavaMetaModel(ABC):
         self.region_extractor = build_region_extractor(region_extractor_cfg, config)
         self.points_projector = build_points_projector(points_projector_cfg, config)
 
-        if hasattr(config, "enable_perception_loss"):
-            if config.enable_perception_loss:
-                # print(f"Building perception tower {config.perception_tower}")
-                # /lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA/runs/pretrain/dinov2-large
-                self.perception_tower = build_vision_tower("/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/RVILA/runs/pretrain/dinov2-large", config)
-            else:
-                self.perception_tower = None
-
-        print("self.perception_tower: ", self.perception_tower)
-
         # NOTE(ligeng): for xgrammer init, <image> <vila/video> and <vila/sentinel>
-        if config.xvila_mode:
-            NUM_EXTRA_TOKENS = NUM_EXTRA_TOKENS_VILA + NUM_EXTRA_TOKENS_XVILA
-            logging.info(f"Init VLM in xvila mode, extra tokens: {NUM_EXTRA_TOKENS_VILA} + {NUM_EXTRA_TOKENS_XVILA}")
-        else:
-            NUM_EXTRA_TOKENS = NUM_EXTRA_TOKENS_VILA
+        NUM_EXTRA_TOKENS = NUM_EXTRA_TOKENS_VILA
 
         if isinstance(self.config, dict):
             self.vocab_size = config.llm_cfg["vocab_size"] + NUM_EXTRA_TOKENS
@@ -229,7 +215,7 @@ class LlavaMetaModel(ABC):
             print(f"saving vision_tower to {osp.join(output_dir, 'vision_tower')}")
             self.vision_tower.config._name_or_path = osp.join(output_dir, "vision_tower")
             vision_tower_state_dict = OrderedDict(
-                {k.split("vision_tower.vision_tower.")[-1]: v for k, v in state_dict.items() if "vision_tower" in k and "perception_tower" not in k}
+                {k.split("vision_tower.vision_tower.")[-1]: v for k, v in state_dict.items() if "vision_tower" in k}
             )
             self.vision_tower.vision_tower.save_pretrained(
                 os.path.join(output_dir, "vision_tower"),
@@ -291,12 +277,6 @@ class LlavaMetaModel(ABC):
         if type(vision_tower) is list:
             vision_tower = vision_tower[0]
         return vision_tower
-
-    def get_perception_tower(self):
-        perception_tower = getattr(self, "perception_tower", None)
-        if type(perception_tower) is list:
-            perception_tower = perception_tower[0]
-        return perception_tower
 
     def get_mm_projector(self):
         mm_projector = getattr(self, "mm_projector", None)

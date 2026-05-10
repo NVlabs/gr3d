@@ -429,13 +429,6 @@ def train():
     parser = HfArgumentParser((ModelArguments, DataArguments, TrainingArguments))
     model_args, data_args, training_args = parser.parse_args_into_dataclasses()
 
-    # xvila check
-    if any([model_args.xvila_mode, model_args.mm_use_bos_eos_tokens, model_args.unified_audio_encoder]):
-        assert all([model_args.xvila_mode, model_args.mm_use_bos_eos_tokens, model_args.unified_audio_encoder]), (
-            "If any of 'xvila_mode', 'mm_use_bos_eos_tokens', or 'unified_audio_encoder' are enabled, "
-            "then all of them must be enabled."
-        )
-
     # FIXME(zhijianl): This should be deprecated when we move to the new scripts.
     if os.getenv("RUN_NAME") is not None:
         training_args.run_name = os.getenv("RUN_NAME")
@@ -709,11 +702,6 @@ def train():
                 mprint("region extractor is not found")
             mprint(f"vision tower {training_args.tune_vision_tower}")
             mprint(f"mm projector {training_args.tune_mm_projector}")
-            if model.get_perception_tower():
-                model.get_perception_tower().requires_grad_(False)
-                mprint(f"perception tower: False (should always be frozen)")
-            else:
-                mprint("perception tower is not found")
             if model.get_points_projector():
                 model.get_points_projector().requires_grad_(training_args.tune_points_projector)
                 mprint(f"points projector {training_args.tune_points_projector}")
@@ -772,11 +760,6 @@ def train():
             model.config.fps = data_args.fps
         else:
             model.config.fps = 0.0
-
-        if model_args.enable_perception_loss:
-            perception_tower = model.get_perception_tower()
-            assert perception_tower is not None, "perception tower is not found"
-            data_args.perception_processor = perception_tower.image_processor
 
         model.resize_token_embeddings(len(tokenizer))
 
