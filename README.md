@@ -4,6 +4,16 @@
 [![Huggingface](https://img.shields.io/badge/Huggingface-FFD63A?style=for-the-badge&logo=huggingface&labelColor=555555)]()
 <!-- [![License](https://img.shields.io/badge/-Apache%202.0-6de198?style=for-the-badge&logo=apache&labelColor=555555)](https://opensource.org/licenses/Apache-2.0) -->
 
+## Method
+
+![GR3D method overview](assets/method.png)
+
+GR3D builds on Region-VLMs by adding streaming region insertion for visual
+Chain-of-Thought reasoning. During CoT, the model repeatedly predicts a region,
+extracts its visual embedding, and reinserts a region token into the text
+sequence, enabling step-by-step spatial reasoning with dynamically refreshed
+visual cues.
+
 ## Omni3D 3D Detection Evaluation
 
 The `cotdet3d_*@all@gt` evaluation tasks reproduce 3D detection metrics on the
