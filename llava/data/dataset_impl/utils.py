@@ -8,7 +8,7 @@ import torch
 from torch.utils.data import Dataset
 from transformers import PreTrainedTokenizer
 
-from llava.constants import DEFAULT_IMAGE_TOKEN, DEFAULT_SOUND_TOKEN, DEFAULT_SPEECH_TOKEN
+from llava.constants import DEFAULT_IMAGE_TOKEN
 from llava.data.base import BaseDataset
 from llava.media import Image, Video
 from llava.mm_utils import dynamic_process_images_and_prompt, process_images
@@ -24,6 +24,6 @@ def _process_image(image: List[Any], data_args: DataArguments) -> torch.Tensor:
 
 
 def _remove_media_tokens(text: str) -> str:
-    for token in [DEFAULT_IMAGE_TOKEN, DEFAULT_SOUND_TOKEN, DEFAULT_SPEECH_TOKEN]:
+    for token in ["<image>", "<video>"]:
         text = text.replace(token + "\n", "").replace("\n" + token, "").replace(token, "")
     return text.strip()

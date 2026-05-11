@@ -209,7 +209,7 @@ class LazyImageTextWebDataset(Dataset):
 
 if __name__ == "__main__":
     # nvcode: on
-    data_path = "<your-path>/clip-5m/data"
+    data_path = "/home/ligengz/dataset/clip-5m/data"
     # nvcode: off
     dst = VILAWebDataset(
         data_path=osp.abspath(data_path),

@@ -64,3 +64,7 @@ caption_eval
 external/Depth-Anything-V2
 external/dust3r
 external/*
+
+# Embedded ablation clones (geocalib) — never released
+src/
+demo/src/

@@ -66,8 +66,6 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
         tokenizer: transformers.PreTrainedTokenizer,
         data_args: DataArguments,
         training_args: TrainingArguments,
-        mm_use_bos_eos_tokens: bool,
-        unified_audio_encoder: bool,
         n_samples_per_idx=4,
     ):
         super().__init__(
@@ -79,13 +77,10 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
             n_samples_per_idx=n_samples_per_idx,
         )
         if getattr(data_args, "caption_choice", None) is None:
-            self.caption_choice = "<your-path>/coyo-25m-recap"
+            self.caption_choice = "/home/ligengz/workspace/coyo-25m-recap"
         else:
             self.caption_choice = data_args.caption_choice.split("+")
         print(f"Current caption choice: {self.caption_choice}.")
-
-        self.mm_use_bos_eos_tokens = mm_use_bos_eos_tokens
-        self.unified_audio_encoder = unified_audio_encoder
 
     def __getitem__(self, i) -> Dict[str, torch.Tensor]:
         CONCAT_SAMPLES = False
@@ -101,8 +96,6 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
         targets = []
         image_list = []
         block_sizes = []
-        block_lengths = []
-        vggt_features = []
         original_image_sizes = []
 
         for idx in range(begin_idx, end_idx):
@@ -149,8 +142,6 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
                 image_list.append(image.unsqueeze(0))
                 n_images = 1
             original_image_sizes.append([get_original_image_size(image_path)])
-            block_lengths.append([n_images])
-            vggt_features.append([None]*n_images)
 
             ## always use original caption
             caption = caption.replace("<image>", "<IMAGE>")
@@ -190,14 +181,7 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
             if sources:
                 sources = [sources]
                 # sources = preprocess_multimodal(copy.deepcopy([sources]), self.data_args)
-                data_dict_qas = preprocess(
-                    sources,
-                    self.tokenizer,
-                    has_image=False,
-                    no_system_prompt=True,
-                    mm_use_bos_eos_tokens=self.mm_use_bos_eos_tokens,
-                    unified_audio_encoder=self.unified_audio_encoder,
-                )
+                data_dict_qas = preprocess(sources, self.tokenizer, has_image=False, no_system_prompt=True)
                 input_ids_qas = data_dict_qas["input_ids"][0, 1:]
                 targets_qas = data_dict_qas["labels"][0, 1:]
                 input_ids_i = torch.cat([input_ids_i[:-1], input_ids_qas])
@@ -227,11 +211,5 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
         )
         if self.data_args.image_aspect_ratio == "dynamic_s2":
             data_dict["block_sizes"] = block_sizes
-
-        data_dict["block_lengths"] = block_lengths
-        if self.data_args.enable_vggt_feature:
-            data_dict["vggt_feature"] = vggt_features
-
-        data_dict["mask"] = vggt_features # also None
 
         return data_dict
