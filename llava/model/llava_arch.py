@@ -58,14 +58,12 @@ class LlavaMetaModel(ABC):
         return llm, tokenizer
 
     def init_vlm(self, config: PreTrainedModel = None, *args, **kwargs):
-        # TODO(ligeng): figure out how from_config and from_pretrained works in HF implementation.
         if (
             hasattr(self, "llm")
             or hasattr(self, "vision_tower")
             or hasattr(self, "mm_projector")
             or hasattr(self, "region_extractor")
         ):
-            # already initialized, skipped
             return
 
         model_dtype = getattr(config, "model_dtype", "torch.float16")
@@ -89,7 +87,6 @@ class LlavaMetaModel(ABC):
         self.region_extractor = build_region_extractor(region_extractor_cfg, config)
         self.points_projector = build_points_projector(points_projector_cfg, config)
 
-        # NOTE(ligeng): for xgrammer init, <image> <vila/video> and <vila/sentinel>
         NUM_EXTRA_TOKENS = NUM_EXTRA_TOKENS_VILA
 
         if isinstance(self.config, dict):
@@ -100,8 +97,7 @@ class LlavaMetaModel(ABC):
                 f"[XGrammar] config is not a dict, loading vocab size from tokenizer {self.tokenizer.vocab_size} + {NUM_EXTRA_TOKENS} => {self.vocab_size}"
             )
 
-        # XGrammar tokenizer and grammar compiler
-        # lazy init only when specified json output during inference
+        # Lazy XGrammar compiler — built on first constrained-output request.
         self.grammar_compiler = None
 
         self.encoders = {}
@@ -126,7 +122,6 @@ class LlavaMetaModel(ABC):
     def load_from_config(cls, model_path_or_config, *args, **kwargs):
         pass
 
-    ## FIXME we will use this function to load model in the future
     @classmethod
     def load_pretrained(cls, model_path_or_config, *args, **kwargs):
         kwargs.pop("config", None)
@@ -157,14 +152,8 @@ class LlavaMetaModel(ABC):
         init_context = [
             no_init_weights(_enable=True),
         ]
-        # print("Before Init Context")
-        # if hasattr(config, "deepspeed") and "mics" in config.deepspeed:
-        #     print("Using MiCS_Init")
-        #     import deepspeed
-        #     init_context.append(deepspeed.zero.MiCS_Init(config_dict_or_path=config.deepspeed))
         with ContextManagers(init_context):
             vlm = cls(config, *args, **kwargs)
-        # print(llm_cfg, vision_tower_cfg, mm_projector_cfg); input("DEBUG load_pretrained finish")
 
         if (
             hasattr(vlm, "llm")
@@ -194,11 +183,8 @@ class LlavaMetaModel(ABC):
         ), "At least one of the components must be instantiated."
         return vlm
 
-    ## FIXME we will use this function to save the model in the future
     def save_pretrained(self, output_dir, state_dict=None):
         if state_dict is None:
-            # other wise fetch from deepspeed
-            # state_dict = accelerator.get_state_dict(is_deepspeed_enabled)
             state_dict = self.state_dict()
 
         if getattr(self, "tokenizer", None):
@@ -257,7 +243,6 @@ class LlavaMetaModel(ABC):
             self.points_projector.save_pretrained(os.path.join(output_dir, "points_projector"), state_dict=points_projector_state_dict)
             self.config.points_projector_cfg = self.points_projector.config
 
-        ## update and save top-level config
         self.config._name_or_path = output_dir
         self.config.architectures = [self.__class__.__name__]
         self.config.save_pretrained(output_dir)
@@ -296,7 +281,6 @@ class LlavaMetaModel(ABC):
 
     def post_config(self):
         self.training = self.get_llm().training
-        ## configuration
         if getattr(self.config, "llm_cfg", None) is None:
             self.config.llm_cfg = self.llm.config
         if getattr(self.config, "vision_tower_cfg", None) is None:
@@ -315,7 +299,6 @@ class LlavaMetaModel(ABC):
         if self.training:
             if self.get_llm() and not getattr(self.config, "tune_language_model", False):
                 pass
-                # logging.warning("Caution: Your LLM is currently in training mode, ensuring accurate gradient computation. Please be vigilant, particularly regarding BatchNorm and Dropout operations.")
             if self.get_vision_tower() and not getattr(self.config, "tune_vision_tower", False):
                 self.get_vision_tower().eval()
             if self.get_mm_projector() and not getattr(self.config, "tune_mm_projector", False) and not getattr(self.config, "tune_points_projector", False):
@@ -416,7 +399,6 @@ class LlavaMetaModel(ABC):
                     ],
                     dim=1,
                 )
-                # cur_features = rearrange(cur_features, "1 c h w -> (h w) c")
 
                 image_features_each_image.append(cur_features)
 
@@ -449,7 +431,6 @@ class LlavaMetaModel(ABC):
         if getattr(self.config, "dynamic_s2", False):
             raise NotImplementedError("Dynamic S2 for RVILA is not implemented yet.")
         else:
-            # original nvila-lite
             if self.get_region_extractor() is None:
                 image_features = self.get_vision_tower()(images)
                 image_features = self.get_mm_projector()(image_features)
@@ -478,26 +459,10 @@ class LlavaMetaModel(ABC):
                     lres_flattened_points = lres_flattened_points.to(self.get_points_projector().device)
                     _lres_points_features = self.get_points_projector()(lres_flattened_points)
 
-                    # lres_points_features = image_features.new_zeros(image_features.shape)
-                    # lres_points_features[torch.as_tensor(valid_points_idxs, device=lres_points_features.device)] = _lres_points_features
                     valid_points_idxs_tensor = torch.as_tensor(valid_points_idxs, device=image_features.device, dtype=torch.long)
                     lres_points_features = torch.zeros_like(image_features)
                     lres_points_features = lres_points_features.index_put((valid_points_idxs_tensor,), _lres_points_features, accumulate=False)
 
-                    # print("hit2!")
-                # torch.distributed.breakpoint()
-                # total_norm = sum(p.norm().item() for p in self.get_points_projector().layers.parameters())
-                # print(f"[projector] weight norm: {total_norm:.12f}") 
-
-                # m = self.get_points_projector().layers  # the exact module you mean
-
-                # Combined L2 of all parameters (correct and robust):
-                # total_l2 = torch.sqrt(sum((p**2).sum() for p in m.parameters()))
-                # print("TOTAL ||θ||:", total_l2.item())
-
-                # print("mm projector params: ", sum(p.sum() for p in self.get_mm_projector().layers.parameters())*1000)
-                # print("region extractor params: ", sum(p.sum() for p in self.get_region_extractor().projector.parameters()))
-                # if self.config.get("enable_points", True):
                 if getattr(self.config, "add_pe", True):
                     image_features = image_features + lres_points_features
                     print("Adding features from points")
@@ -507,19 +472,11 @@ class LlavaMetaModel(ABC):
                 assert len(images) == len(masks), f"images: {len(images)}, masks: {len(masks)}"
                 mask_features, dummy_mask_features = self.get_region_extractor()(image_features, masks, block_lengths)
                 image_features = self.get_mm_projector()(image_features)
-                # if len(points) == 0 or len(valid_points_idxs) == 0:
-                #     dummy_flattened_points = image_features.new_zeros(1, 1, 3)
-                #     dummy_points_features = self.get_points_projector()(dummy_flattened_points)
-                # else:
-                #     dummy_points_features = None
-                # force use dummy_points_features
                 dummy_flattened_points = image_features.new_zeros(1, 1, 3)
                 dummy_points_features = self.get_points_projector()(dummy_flattened_points)
                 return image_features, mask_features, dummy_mask_features, dummy_points_features
 
 
-    ## @yunhao: is there a better way to handle function call and attributes for llm?
-    ## support beam search
     def _temporary_reorder_cache(self, past_key_values, sorted_idx):
         return self.get_llm()._temporary_reorder_cache(past_key_values, sorted_idx)
 
@@ -551,7 +508,6 @@ class LlavaMetaForCausalLM(ABC):
             for name in media:
                 self.encoders[name].end_tokens = None
 
-        # Extract text and media embeddings
         text_embeds = self.llm.model.embed_tokens(input_ids)
         media_embeds = self.__embed_media_tokens(media, media_config)
 
@@ -561,13 +517,11 @@ class LlavaMetaForCausalLM(ABC):
             media_embeds_video = []
             for i, images in enumerate(media_embeds["video"]):
                 num_video_frame = media["video"][i].shape[0]
-                if False:  # self.encoders["video"].pool_sizes:
-                    pool_size = self.encoders["video"].pool_sizes[0][0]
-                    num_video_frame = num_video_frame // pool_size * pool_size
                 media_embeds_video += torch.unbind(images.reshape(num_video_frame, -1, images.shape[-1]))
             media_embeds["video"] = deque(media_embeds_video)
 
-        # This is a workaround to make sure the dummy embeddings are consumed
+        # Dummy embeddings exist so that all rank's encoders are exercised on each step (otherwise distributed training hangs).
+        # Multiply by 0 so they don't affect the loss but still register a gradient through every parameter.
         while media_embeds.get("dummy"):
             dummy_embed = media_embeds["dummy"].popleft()
             text_embeds += torch.sum(dummy_embed) * 0
@@ -584,17 +538,15 @@ class LlavaMetaForCausalLM(ABC):
             dummy_points_embed = media_embeds["dummy_points"].popleft()
             text_embeds += torch.sum(dummy_points_embed) * 0
 
-        # Remove padding
         batch_size = labels.shape[0]
         text_embeds = [text_embeds[k][attention_mask[k]] for k in range(batch_size)]
         labels = [labels[k][attention_mask[k]] for k in range(batch_size)]
 
-        # Build inverse mapping from token ID to media name
+        # Inverse map: token ID -> media name.
         media_tokens = {}
         for name, token_id in self.tokenizer.media_token_ids.items():
             media_tokens[token_id] = name
 
-        # Fuse text and media embeddings
         image_idx = 0
         depth_idx = 0
         inputs_m, labels_m, vggt_masks_m = [], [], []
@@ -603,9 +555,6 @@ class LlavaMetaForCausalLM(ABC):
             inputs_mk, labels_mk, vggt_masks_mk = [], [], []
             pos = 0
             while pos < len(labels[k]):
-                # if input_ids[k][pos].item() == self.tokenizer.box_start_id:
-                #     print("hitting box start")
-                #     torch.distributed.breakpoint()
                 if input_ids[k][pos].item() in media_tokens:
                     end = pos + 1
                     name = media_tokens[input_ids[k][pos].item()] if PROCESS_GROUP_MANAGER is None else "video"
@@ -638,7 +587,6 @@ class LlavaMetaForCausalLM(ABC):
             vggt_masks_m.append(torch.cat(vggt_masks_mk, dim=0))
         inputs, labels, vggt_masks = inputs_m, labels_m, vggt_masks_m
 
-        # Check if all media embeddings are consumed
         for name in media_embeds:
             if media_embeds[name] and not ignore_consumed_warning:
                 if name == "perception_features":
@@ -663,18 +611,17 @@ class LlavaMetaForCausalLM(ABC):
         media_keys = [_key for _key in media.keys() if _key not in ["mask", "points"]]
         for name in media_keys:
             if self.training:
-                # Gather metainfo of media objects from all ranks
                 info = [{"shape": tensor.shape, "dtype": tensor.dtype} for tensor in media.get(name, [])]
                 infos = list(chain(*distributed.all_gather(info)))
 
-                # The entire batch does not contain any media objects of this type.
+                # No rank has this media type in the batch — skip.
                 if not infos:
                     continue
 
-                # Create a dummy tensor to ensure the encoder is called, otherwise the training will hang.
+                # Some ranks have no media of this type but others do; feed a dummy so every rank runs the encoder
+                # (mismatched encoder participation across ranks deadlocks distributed training).
                 if media.get(name) is None or len(media[name]) == 0:
                     dummy = torch.zeros(infos[0]["shape"], dtype=infos[0]["dtype"], device=self.device)
-                    # Also add a dummy block_sizes
                     if name == "image" and "block_sizes" in media_config[name]:
                         media_config[name]["block_sizes"].append(None)
                         media_config[name]["block_lengths"] = [1]
@@ -714,11 +661,10 @@ class LlavaMetaForCausalLM(ABC):
                     )
                     embeds["image"] = deque(image_features)
                     embeds["mask"] = deque(mask_features)
-                    # force use dummy_features
                     embeds["dummy_mask"].extend(dummy_mask_features)
                     embeds["dummy_points"].extend(dummy_points_features)
                 else:
-                    # NOTE(anchiehc): this is a hack to backward support nvila
+                    # Backward-compat: forward through the plain NVILA path when no region / points head is configured.
                     image_features = self.encoders[name].forward_nvila(media[name], media_config[name])
                     embeds["image"] = deque(image_features)
 
@@ -769,10 +715,9 @@ class LlavaMetaForCausalLM(ABC):
         return inputs, labels, attention_mask, vggt_masks
 
     def repack_multimodal_data(self, inputs_embeds, attention_mask, position_ids, labels, vggt_masks):
-        # Handle sequence parallelism
         PROCESS_GROUP_MANAGER = get_pg_manager()
 
-        # We do re-sharding instead of packing here to ensure the sequence length is the same across all ranks.
+        # Under sequence parallelism we re-shard rather than pack so every rank sees the same sequence length.
         if PROCESS_GROUP_MANAGER is not None:
             raise NotImplementedError("Sequence parallelism is not supported for vggt_masks")
             sp_degree = PROCESS_GROUP_MANAGER.sp_degree
@@ -795,7 +740,6 @@ class LlavaMetaForCausalLM(ABC):
                 original_start_id = torch.sum(sp_seq_len_cat[:sp_rank]).item()
             original_end_id = torch.sum(sp_seq_len_cat[: sp_rank + 1]).item()
 
-            # Gather attention_mask, position_ids, labels and input_embeds
             all_inputs_embeds = torch.zeros(
                 bs,
                 torch.sum(sp_seq_len_cat),
@@ -863,7 +807,6 @@ class LlavaMetaForCausalLM(ABC):
                     global_inputs_embeds_list, batch_first=True, padding_value=0
                 )
 
-            # Re-shard the inputs
             if ring_degree > 1:
                 total_effective_seqlen = torch.sum(effective_seqlen, dim=1)
                 new_seqlen_per_rank = total_effective_seqlen // sp_degree
@@ -901,7 +844,6 @@ class LlavaMetaForCausalLM(ABC):
                 elif ring_type == "zigzag_ring_varlen":
                     chunk_size = total_effective_seqlen // (2 * sp_degree)
                     for i in range(bs):
-                        # Zigzag pattern indices
                         if sp_degree == ring_degree:
                             forward_rank_idx = sp_rank
                             backward_rank_idx = 2 * sp_degree - sp_rank - 1
@@ -910,14 +852,12 @@ class LlavaMetaForCausalLM(ABC):
                             forward_rank_idx = ring_rank + ulysses_offset
                             backward_rank_idx = sp_degree - ring_rank - 1 + ulysses_offset
 
-                        # Calculate start and end indices for the forward and backward zigzag
                         start_idx_fwd = forward_rank_idx * chunk_size[i]
                         end_idx_fwd = start_idx_fwd + chunk_size[i]
 
                         start_idx_bwd = backward_rank_idx * chunk_size[i]
                         end_idx_bwd = start_idx_bwd + chunk_size[i]
 
-                        # Fill new tensors with zigzag data
                         new_attention_mask[i, : chunk_size[i]] = global_attention_mask[i, start_idx_fwd:end_idx_fwd]
                         new_attention_mask[i, chunk_size[i] : 2 * chunk_size[i]] = global_attention_mask[
                             i, start_idx_bwd:end_idx_bwd
@@ -960,7 +900,6 @@ class LlavaMetaForCausalLM(ABC):
         batch_size = inputs_embeds.shape[0]
         seqlens = [attention_mask[k].sum().item() for k in range(batch_size)]
 
-        # Pack all sequences together
         inputs_embeds_p = [inputs_embeds[k][attention_mask[k]] for k in range(batch_size)]
         attention_mask_p = [torch.ones(seqlens[k], dtype=torch.int, device=device) for k in range(batch_size)]
         position_ids_p = [torch.arange(seqlens[k], dtype=torch.int, device=device) for k in range(batch_size)]
@@ -974,20 +913,17 @@ class LlavaMetaForCausalLM(ABC):
         labels_p.append(torch.tensor([IGNORE_INDEX], dtype=torch.int, device=device))
         vggt_masks_p.append(torch.tensor([0], dtype=torch.int, device=device))
 
-        # Mask the first token of each sequence to avoid contamination
+        # Mask the first token of each sequence so loss isn't computed across packed-sequence boundaries.
         for label in labels_p:
             label[0] = IGNORE_INDEX
 
-        # Batch the data
         inputs_embeds_p = torch.cat(inputs_embeds_p, dim=0).unsqueeze(0)
         attention_mask_p = torch.cat(attention_mask_p, dim=0).unsqueeze(0)
         position_ids_p = torch.cat(position_ids_p, dim=0).unsqueeze(0)
         labels_p = torch.cat(labels_p, dim=0).unsqueeze(0)
         vggt_masks_p = torch.cat(vggt_masks_p, dim=0).unsqueeze(0)
 
-        if hasattr(
-            self, "pad_to_multiple_of"
-        ):  # related to quantization, please refer to ModelArguments for more information.
+        if hasattr(self, "pad_to_multiple_of"):
             assert len(labels_p.shape) == 2
             batch_size, max_length, cur_length = labels_p.shape[0], labels_p.shape[1], labels_p.shape[1]
             hidden_size = inputs_embeds_p.shape[-1]
@@ -1018,13 +954,11 @@ class LlavaMetaForCausalLM(ABC):
         return inputs_embeds_p, attention_mask_p, position_ids_p, labels_p, vggt_masks_p
 
     def get_xgr_logits_processor(self, response_format: ResponseFormat) -> List[LogitsProcessor]:
-        # Convert response format to logits processor
         import xgrammar as xgr
 
         logging.info("[XGrammar] Compiling grammar for contrained output")
 
         if self.grammar_compiler is None:
-            # logging.info(f"[XGrammar] {self.tokenizer}, {self.tokenizer.vocab_size}, {self.vocab_size}")
             self.grammar_compiler = xgr.GrammarCompiler(
                 xgr.TokenizerInfo.from_huggingface(self.tokenizer, vocab_size=self.vocab_size)
             )
@@ -1076,17 +1010,13 @@ class LlavaMetaForCausalLM(ABC):
         if isinstance(dtype, str):
             dtype = eval(dtype)
 
-        # TODO(zhijianl): Support directly taking conversation as input
         conversation = [{"from": "human", "value": prompt}]
 
-        # Convert response format to logits processor
         if response_format:
             xgr_logits_processor = self.get_xgr_logits_processor(response_format)
         else:
             xgr_logits_processor = None
 
-        # Extract media from the conversation
-        # TODO (extract and preprocess should be done together, as the preprocess of image and video can be different, i.e. when dynamic res is used)
         media = extract_media(conversation, self.config, append_cot_prefix=(streaming_cot and append_cot_prefix))
 
         # When the model has a points_projector and the user did not pass an
@@ -1112,13 +1042,11 @@ class LlavaMetaForCausalLM(ABC):
                 normed_depth = normed_depth.cpu().numpy().astype(np.uint8)
                 media["depth"].append(PIL.Image.fromarray(normed_depth))
 
-        # Process media
         media_config = defaultdict(dict)
         media_keys = list(media.keys())
         for name in media_keys:
 
             if name == "points":
-                # from llava.mm_utils import dynamic_process_xyzs, process_xyzs
                 media["points"] = check_and_resize_pointmaps(media["points"], media["image"])
                 if self.config.normalize_points:
                     media["points"] = normalize_list_of_coords(media["points"])
@@ -1153,20 +1081,6 @@ class LlavaMetaForCausalLM(ABC):
                 media[name] = [image for image in images]
                 media_config[name]["block_lengths"] = block_lengths
                 media_config[name]["spatial_feature_block_lengths"] = block_lengths
-
-                # import re
-                # def replace_last_image(conversation, num_depths):
-                #     extra_depths = "<depth>\n" * num_depths
-                #     text = conversation[0]["value"]
-
-                #     # Try with "<image>\n"
-                #     new_text, n = re.subn(r'(?s)(.*)(<image>\n)', r'\1\2' + extra_depths, text, count=1)
-                #     if n == 0:
-                #         # Fallback: "<image>" without newline
-                #         new_text, _ = re.subn(r'(?s)(.*)(<image>)', r'\1\2\n' + extra_depths, text, count=1)
-
-                #     conversation[0]["value"] = new_text
-                #     return conversation
 
             elif name == "depth":
                 # Unproject the (synthesized) depth map to 3D points using the
@@ -1237,7 +1151,6 @@ class LlavaMetaForCausalLM(ABC):
         if "mask" not in media and "image" in media:
             media["mask"] = [None] * len(media["image"])
 
-        # Tokenize the conversation
         input_ids = (
             tokenize_conversation(
                 conversation,
@@ -1250,7 +1163,6 @@ class LlavaMetaForCausalLM(ABC):
             .unsqueeze(0)
         )
 
-        # Set up the generation config
         generation_config = generation_config or self.default_generation_config
 
         if streaming_cot:
@@ -1258,9 +1170,10 @@ class LlavaMetaForCausalLM(ABC):
             output_ids = []
             for i in range(max_new_tokens):
 
-                # situation one: first token --> do prefill
-                # situation two: not first token, but is normal text --> embed the new token and cat with previous embeds
-                # situation three: not first token, but is <end_of_box> --> need to look back box start and extract region embeddings and append to next token
+                # Streaming-CoT step dispatch:
+                #   i == 0           : prefill the prompt;
+                #   yield_str == </box>: parse the region just emitted, extract its mask embedding, feed that as the next step input;
+                #   otherwise        : standard auto-regressive embed of the most recent token.
                 if i == 0:
                     step_embeds, _, attention_mask, _ = self._embed(input_ids, media, media_config, None, None)
                     past = None
@@ -1271,8 +1184,6 @@ class LlavaMetaForCausalLM(ABC):
                         time_start = time.time()
                         pattern_box   = r"<box>\*\*(Image-\d+)\*\*\[(.*?)\]</box>"  # [x1,y1,x2,y2]
                         pattern_point = r"<box>\*\*(Image-\d+)\*\*\((.*?)\)</box>"  # (x,y)
-                        # pattern_box   = r"\[\s*([\d.\s,]+)\s*\]"   # captures x1,y1,x2,y2
-                        # pattern_point = r"\(\s*([\d.\s,]+)\s*\)"   # captures x,y
 
                         image_tag = "Image-1"
                         box = None
@@ -1296,7 +1207,7 @@ class LlavaMetaForCausalLM(ABC):
                                     nums = list(map(float, coords.split(",")))
                                     if len(nums) == 2:
                                         x, y = nums
-                                        eps = 0.02  # adjust if you want a larger/smaller box
+                                        eps = 0.02
                                         x1 = max(0.0, x - eps); y1 = max(0.0, y - eps)
                                         x2 = min(1.0, x + eps); y2 = min(1.0, y + eps)
                                         box = [x1, y1, x2, y2]
@@ -1342,17 +1253,13 @@ class LlavaMetaForCausalLM(ABC):
 
                         query_mask_ids = torch.tensor([self.tokenizer.media_token_ids["mask"],self.tokenizer.mask_end_id]).to(step_embeds.device)[None]
                         mask_embeds, _, _, _ = self._embed(query_mask_ids, post_media, post_media_config, None, None, ignore_consumed_warning=True)
-                        # inputs_embeds = torch.cat([inputs_embeds, mask_embeds], dim=1)
                         output_str = output_str + "<mask></mask>"
                         step_embeds = mask_embeds
                         print(f"Time taken to process mask and embed: {time.time() - time_start} seconds")
 
                     else:
                         step_embeds = self.llm.model.embed_tokens(next_id).to(step_embeds.device)
-                        # inputs_embeds = torch.cat([inputs_embeds, new_embed], dim=1)
 
-                # llm_out = self.llm(inputs_embeds=inputs_embeds, output_hidden_states=False, use_cache=True)
-                # step_embeds = inputs_embeds if past is None else inputs_embeds[:, -1:, :]
                 llm_out = self.llm(inputs_embeds=step_embeds, output_hidden_states=False, use_cache=True, past_key_values=past, cache_position=cache_pos)
 
                 past = llm_out.past_key_values
@@ -1366,14 +1273,7 @@ class LlavaMetaForCausalLM(ABC):
                 if yield_str == "<|im_end|>":
                     break
 
-                # last_token_logits = prefill_output.logits[:, -1, :]
-                # token = int(torch.argmax(last_token_logits))
-                # output_ids.append(token)
-
-                # output_str = self.tokenizer.decode(output_ids, skip_special_tokens=False, spaces_between_special_tokens=False, )
-                # new_chr = self.tokenizer.decode([token], skip_special_tokens=False, spaces_between_special_tokens=False, )
                 output_str = output_str + yield_str
-                # print(output_str)
 
             print(output_str)
 
@@ -1420,7 +1320,7 @@ class LlavaMetaForCausalLM(ABC):
         except ValueError:
             if not generation_config.do_sample:
                 raise
-            # FIXME(zhijianl): This is a temporary workaround for the sampling issue
+            # Sampling can hit an invalid-probability error; fall back to greedy.
             logging.warning("Generation failed with sampling, retrying with greedy decoding.")
             generation_config.do_sample = False
             output_ids = self.generate(
@@ -1431,7 +1331,6 @@ class LlavaMetaForCausalLM(ABC):
                 logits_processor=xgr_logits_processor,
             )
 
-        # Decode the response
         response = self.tokenizer.decode(output_ids[0], skip_special_tokens=True).strip()
         return response
 
