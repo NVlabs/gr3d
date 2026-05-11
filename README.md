@@ -100,6 +100,22 @@ top-down view). Example from the KITTI run:
 
 ![Example evaluation visualization](assets/4948.jpg)
 
+### Reference numbers
+
+Reproduced on the released `gr3d-8b-det3d` checkpoint with `--mode all --oracle-2d gt`:
+
+| Dataset     |   AP3D | AP3D@15 | AP3D@25 | AP3D@50 |   AR3D |
+| ----------- | -----: | ------: | ------: | ------: | -----: |
+| KITTI       | 15.188 |  22.768 |  14.969 |   3.834 | 36.162 |
+| SUNRGBD     | 32.218 |  44.526 |  34.073 |  10.052 | 43.118 |
+| ARKitScenes | 51.427 |  65.909 |  55.890 |  24.487 | 64.774 |
+| Objectron   | 54.504 |  72.545 |  60.015 |  22.339 | 69.127 |
+| nuScenes    | 17.294 |  24.229 |  17.185 |   5.959 | 32.002 |
+| Hypersim    | 11.205 |  17.108 |  11.975 |   1.559 | 18.240 |
+| **Overall** | **26.06** | **36.07** | **27.68** | **9.11** | **37.38** |
+
+Overall NHD: **7.016** (XY 2.77, Z 5.72, Dims 1.47, Pose 1.37).
+
 ## Citation
 
 ```bibtex
