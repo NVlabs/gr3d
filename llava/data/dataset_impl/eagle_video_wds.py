@@ -26,7 +26,7 @@ __all__ = ["EagleVideoWDSDataset"]
 eagle/video-cap-ego4d-video-recap:
     _target_: llava.data.EagleVideoWDSDataset
     is_video: true
-    data_path: /lustre/fsw/portfolios/nvr/projects/nvr_elm_llm/dataset/eagle-video/wds/video-cap-ego4d-video-recap
+    data_path: <your-path>/eagle-video/wds/video-cap-ego4d-video-recap
 """
 
 
@@ -69,6 +69,6 @@ class EagleVideoWDSDataset(BaseDataset):
 
 if __name__ == "__main__":
     dataset = EagleVideoWDSDataset(
-        data_path="/lustre/fsw/portfolios/nvr/projects/nvr_elm_llm/dataset/eagle-video/wds/video-cap-ego4d-video-recap"
+        data_path="<your-path>/eagle-video/wds/video-cap-ego4d-video-recap"
     )
     print(dataset[0])

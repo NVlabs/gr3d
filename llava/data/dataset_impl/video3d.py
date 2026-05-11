@@ -140,7 +140,6 @@ class Video3dDataset(BaseDataset):
         self.enable_dynamic_res = False
         self.enable_dynamic_res_s2 = False
         self.enable_vggt_feature = self.data_args.enable_vggt_feature
-        self.enable_depth = self.data_args.enable_depth
         self.enable_points = self.data_args.enable_points
         self.enable_points_align = self.data_args.enable_points_align
         self.prepend_frame_index = prepend_frame_index
@@ -152,7 +151,7 @@ class Video3dDataset(BaseDataset):
             max_xyz_range=[15, 15, 5],
             frame_sampling_strategy="uniform",
             enable_feature_3d=self.enable_vggt_feature,
-            enable_depth=self.enable_depth,
+            enable_depth=False,
             enable_points=self.enable_points,
             enable_points_align=self.enable_points_align,
             ablate_pi_points=self.data_args.ablate_pi_points,
@@ -194,10 +193,6 @@ class Video3dDataset(BaseDataset):
 
         for world_coord in video_dict["world_coords"]:
             medias.append(PointMap(world_coord))
-
-        if self.enable_depth and video_dict["depth_paths"] is not None:
-            for depth_path in video_dict["depth_paths"]:
-                medias.append(Depth(depth_path))
 
         # NOTE(rvila): supporting vggt feature distillation
         """

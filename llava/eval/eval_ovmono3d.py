@@ -149,7 +149,7 @@ if __name__ == "__main__":
     parser.add_argument("--input-path", required=True,
                         help="Directory containing <oracle_2d>-<dataset>.pth prediction files.")
     parser.add_argument("--mode", default="all", choices=["base", "novel", "all"])
-    parser.add_argument("--oracle-2d", default="gt", choices=["gt", "gdino", "cube"])
+    parser.add_argument("--oracle-2d", default="gt", choices=["gt"])
     parser.add_argument(
         "--omni3d-root",
         default=None,

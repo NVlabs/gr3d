@@ -79,7 +79,7 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
             n_samples_per_idx=n_samples_per_idx,
         )
         if getattr(data_args, "caption_choice", None) is None:
-            self.caption_choice = "/home/ligengz/workspace/coyo-25m-recap"
+            self.caption_choice = "<your-path>/coyo-25m-recap"
         else:
             self.caption_choice = data_args.caption_choice.split("+")
         print(f"Current caption choice: {self.caption_choice}.")

@@ -33,8 +33,3 @@ cotdet3d_KITTI@all@gt:
         - local
         - region
         - cotdet3d
-
-cotdet3d_COCO@all@gt:
-    tags:
-        - local
-        - region

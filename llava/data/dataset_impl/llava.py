@@ -115,20 +115,6 @@ class LLaVADataset(BaseDataset):
             else:
                 pass  # No image key, do nothing
 
-        if self.data_args.enable_depth and self.depth_dir is not None:
-            if "image" in instance:
-                image_list = make_list(instance["image"])
-                if self.data_args.max_num_images is not None:
-                    image_list = image_list[: min(self.data_args.max_num_images, len(image_list))]
-            if "images" in instance:
-                image_list = make_list(instance["images"])
-                if self.data_args.max_num_images is not None:
-                    image_list = image_list[: min(self.data_args.max_num_images, len(image_list))]
-            if len(image_list) > 0:
-                for image_path in image_list:
-                    depth_path = os.path.join(self.depth_dir, os.path.splitext(image_path)[0] + ".png")
-                    medias.append(Depth(depth_path))
-
         if "video" in instance:
             for video_path in make_list(instance["video"]):
                 medias.append(Video(os.path.join(self.media_dir, video_path)))

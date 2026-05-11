@@ -21,7 +21,7 @@ __all__ = ["EagleWDSDataset"]
 """
 tabmwp_cot:
     _target_: llava.data.EagleWDSDataset
-    data_path: /lustre/fsw/portfolios/nvr/projects/nvr_elm_llm/dataset/eagle/webdataset/pretrain_separate/ai2d
+    data_path: <your-path>/eagle/webdataset/pretrain_separate/ai2d
 """
 
 

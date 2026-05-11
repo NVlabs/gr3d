@@ -15,7 +15,6 @@ from llava.data.dataset_impl.utils import _process_image, _remove_media_tokens
 from llava.media import Image, Video, VGGTFeature, Depth
 from llava.mm_utils import (
     dynamic_process_images_and_prompt,
-    dynamic_process_images_for_perception,
     dynamic_process_masks,
     dynamic_s2_process_images_and_prompt,
     get_original_image_size,
@@ -25,7 +24,6 @@ from llava.mm_utils import (
     dynamic_process_xyzs,
     check_and_resize_pointmaps,
     normalize_list_of_coords,
-    process_depth,
 )
 from llava.train.args import DataArguments
 from llava.utils import io, make_list
@@ -186,16 +184,6 @@ class LLaVACOTDataset(BaseDataset):
                     block_lengths = [1] * processed_images.size(0)
                 original_image_sizes = [get_original_image_size(img) for img in media["image"]]
             
-            if ("depth" in media) and self.data_args.enable_points:
-                xyzs = [process_depth(depth, use_fixed_pinhole=self.data_args.use_fixed_pinhole) for depth in media["depth"]]
-                if self.enable_dynamic_res_s2:
-                    raise NotImplementedError("Dynamic res s2 not implemented for depth")
-                elif self.enable_dynamic_res and self.data_args.image_aspect_ratio == "dynamic":
-                    processed_xyzs = dynamic_process_xyzs(xyzs, self.data_args)  # processed_xyzs = (x,448,448,3)
-                else:
-                    processed_xyzs = _process_xyz(xyzs, self.data_args)
-
-
             if "vggt_feature" in media and self.data_args.enable_vggt_feature:
                 if self.enable_dynamic_res_s2:
                     raise NotImplementedError("Dynamic res s2 not implemented for vggt_feature")

@@ -343,8 +343,7 @@ class VideoProcessor:
     def get_3d_features(self, video_id, model_id="pi3"):
         raise NotImplementedError("VGGT feature should be deprecated")
         path_dict = {
-            "vggt": "/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/data/VGGT-Feature/video3d-32f",
-            # "pi3": "/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/data/Pi3-Feature/video3d-16f",
+            "vggt": "<your-path>/VGGT-Feature/video3d-32f",
         }
         feature_path = os.path.join(path_dict[model_id], video_id, model_id+".pkl.zst")
         if not os.path.exists(feature_path):
@@ -353,8 +352,7 @@ class VideoProcessor:
 
     def get_points(self, video_id, model_id="pi3"):
         path_dict = {
-            # "vggt": "/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/data/VGGT-Points/video3d-32f",
-            "pi3": "/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/data/Pi3-Points/video3d-32f-aligned-Sep6",
+            "pi3": "<your-path>/Pi3-Points/video3d-32f-aligned-Sep6",
         }
         points_path = os.path.join(path_dict[model_id], video_id, model_id+".pkl.zst")
         if not os.path.exists(points_path):
@@ -363,7 +361,7 @@ class VideoProcessor:
 
     def get_depth_paths(self, frame_files, model_id="depth"):
         path_dict = {
-            "depth": "/lustre/fsw/portfolios/nvr/users/anchiehc/project/SpatialAgents/data/Depths/video3d_16frames",
+            "depth": "<your-path>/Depths/video3d_16frames",
         }
         return [os.path.join(path_dict[model_id], f'{os.path.splitext(frame["img_path"])[0]}.png') for frame in frame_files]
 

@@ -831,29 +831,6 @@ def visualize(image_path, K, dets, save_path, gts=None, nm_gts=None, ious=None):
         util.imwrite(im, save_path)
 
 
-DETANY3D_DATASET_PATHS = {
-    "ARKitScenes_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/arkitscenes_output_results.json",
-    "KITTI_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/kitti_output_results.json",
-    "SUNRGBD_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/sunrgbd_output_results.json",
-    "Objectron_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/objectron_output_results.json",
-    "nuScenes_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/nuscenes_output_results.json",
-    "Hypersim_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/Anno/hypersim_output_results.json",
-}
-
-
-DETANY3D_DATASET_PATHS_CUBE = {
-    "KITTI_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/kitti_output_results.json",
-    "ARKitScenes_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/arkitscenes_output_results.json",
-    "SUNRGBD_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/sunrgbd_output_results.json",
-    "Objectron_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/objectron_output_results.json",
-    "nuScenes_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/nuscenes_output_results.json",
-    "Hypersim_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/inference_indomain_cubercnn_pred_prompt/hypersim_output_results.json",
-}
-
-DETANY3D_DATASET_PATHS_CUBE_SUNRGBD = {
-    "SUNRGBD_test": "/lustre/fsw/portfolios/nvr/projects/nvr_lpr_nvgptvision/users/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/sunrgbd37_target_aware/sunrgbd_output_results.json",
-}
-
 def xywh_to_xyxy(bbox):
     x, y, w, h = bbox
     x_min = x
@@ -1013,76 +990,6 @@ def generate_data_dict(omni3d_dataset_path, dataset, oracle_2d="gdino", mode="no
     total_regions = 0
     total_images = 0
 
-    # hard coded for sunrgbd37_target_aware
-    """
-    if mode == "all" and dataset == "SUNRGBD" and oracle_2d == "gdino":
-        dataset_name = "SUNRGBD_test"
-        pth_dict = "/home/anchiehc/project/SpatialAgents/DetAny3D/exps/inference/sunrgbd37_target_aware/sunrgbd_output_results.json"
-        trgt_classes = SUN_CLASSES
-
-        with open(os.path.join(omni3d_dataset_path, "Omni3D", f"{dataset_name}.json")) as file:
-            gt_anns = json.load(file)
-        imgid2info = {img["id"]: img for img in gt_anns["images"]}
-
-        # cat_set = set()
-        with open(os.path.join(omni3d_dataset_path, DETANY3D_DATASET_PATHS_CUBE_SUNRGBD[dataset_name])) as f:
-            dataset = json.load(f)
-        # no need to filter by category because detany3d already filtered by category
-        cache_id = 0
-        for instance in dataset:
-            instance["cache_id"] = cache_id
-            instance["bbox2D"] = xywh_to_xyxy(instance["bbox"])
-            instance["image_path"] = os.path.join(omni3d_dataset_path, imgid2info[instance["image_id"]]["file_path"])
-            instance["K"] = imgid2info[instance["image_id"]]["K"]
-            instance["dataset_name"] = dataset_name
-            data_dict[f"{oracle_2d}-{dataset_name}"].append(instance)
-            total_regions += 1
-            cache_id += 1
-        print(f"Total regions: {total_regions}")
-    """
-
-    if dataset == "COCO":
-        breakpoint()
-        # grep all images in "/home/anchiehc/project/SpatialAgents/RVILA/demo_images/coco_examples"
-        image_ids = [os.path.basename(image_path).split(".")[0] for image_path in glob.glob("/home/anchiehc/project/SpatialAgents/RVILA/demo_images/coco_examples/*.jpg")]
-
-        # sample max 20 from it
-        import random
-        import PIL
-        image_ids = random.sample(image_ids, min(20, len(image_ids)))
-        print(f"Sampled {len(image_ids)} image ids")
-        for image_id in image_ids:
-            image_path = os.path.join("/home/anchiehc/project/SpatialAgents/RVILA/demo_images/coco_examples", f"{image_id}.jpg")
-            # read image
-            pil_image = PIL.Image.open(image_path)
-            w, h = pil_image.width, pil_image.height
-
-            focal_length_ndc = 4.0
-            focal_length = focal_length_ndc * h / 2
-            px, py = w / 2, h / 2
-
-            K = np.array([
-                [focal_length, 0.0, px], 
-                [0.0, focal_length, py], 
-                [0.0, 0.0, 1.0]
-            ])
-            grouped_data_dict = defaultdict(list)
-            grouped_data_dict[f"{oracle_2d}-COCO"].append(
-                {
-                    "image_id": image_id,
-                    "category_name": "all objects",
-                    "category_id": 0,
-                    "image_path": image_path,
-                    "K": K.tolist(),
-                    "width": w,
-                    "height": h,
-                    "dataset_name": "COCO",
-                    "instances": [],
-                    "cache_id": image_id,
-                }
-            )
-        return grouped_data_dict
-
     if mode == "novel":
         pth_dict = NOVEL_DATASET_PATHS
         trgt_classes = NOVEL_CLASSES
@@ -1098,7 +1005,6 @@ def generate_data_dict(omni3d_dataset_path, dataset, oracle_2d="gdino", mode="no
         if dataset_source != dataset:
             continue
 
-        use_ovmono3d = True
         if oracle_2d == "gt":
             with open(os.path.join(omni3d_dataset_path, "Omni3D", f"{dataset_name}.json")) as file:
                 gt_anns = json.load(file)
@@ -1106,115 +1012,38 @@ def generate_data_dict(omni3d_dataset_path, dataset, oracle_2d="gdino", mode="no
 
             data_dict_by_image_id_and_category = defaultdict(list)
 
-            if use_ovmono3d:
-                cat_set = set()
-                cache_id = 0
-                for ann in tqdm(gt_anns["annotations"], total=len(gt_anns["annotations"])):
-                    cat_set.add(ann["category_name"])
-                    if ann["category_name"] in trgt_classes:
-                        ignore, bbox = is_ignore(ann, filter_settings, imgid2info[ann["image_id"]]["height"])
-                        if ignore:
-                            continue
-                        instance = {}
-                        instance["bbox2D"] = xywh_to_xyxy(bbox)
-                        instance["bbox"] = bbox
+            cat_set = set()
+            cache_id = 0
+            for ann in tqdm(gt_anns["annotations"], total=len(gt_anns["annotations"])):
+                cat_set.add(ann["category_name"])
+                if ann["category_name"] in trgt_classes:
+                    ignore, bbox = is_ignore(ann, filter_settings, imgid2info[ann["image_id"]]["height"])
+                    if ignore:
+                        continue
+                    instance = {}
+                    instance["bbox2D"] = xywh_to_xyxy(bbox)
+                    instance["bbox"] = bbox
 
-                        instance["image_id"] = ann["image_id"]
-                        instance["category_id"] = CATEGORY_META["thing_dataset_id_to_contiguous_id"][
-                            str(ann["category_id"])
-                        ]
-                        instance["bbox3D_cam"] = ann["bbox3D_cam"]
-                        instance["category_name"] = ann["category_name"]
-                        instance["image_path"] = os.path.join(omni3d_dataset_path, imgid2info[ann["image_id"]]["file_path"])
-                        instance["K"] = imgid2info[ann["image_id"]]["K"]
-                        instance["width"] = imgid2info[ann["image_id"]]["width"]
-                        instance["height"] = imgid2info[ann["image_id"]]["height"]
-                        instance["dataset_name"] = dataset_name
-                        instance["score"] = 1.0
-                        instance["cache_id"] = cache_id
-                        data_dict[f"{oracle_2d}-{dataset_name}"].append(instance)
-                        total_regions += 1
-                        cache_id += 1
-
-                        if group_by_category:
-                            data_dict_by_image_id_and_category[f"{dataset_source}_{ann['image_id']}-{ann['category_name']}"].append(instance)
-
-            else:
-                # cat_set = set()
-                with open(os.path.join(omni3d_dataset_path, DETANY3D_DATASET_PATHS[dataset_name])) as f:
-                    dataset = json.load(f)
-                # no need to filter by category because detany3d already filtered by category
-                cache_id = 0
-                for instance in dataset:
-                    instance["cache_id"] = cache_id
-                    instance["bbox2D"] = xywh_to_xyxy(instance["bbox"])
-                    instance["image_path"] = os.path.join(omni3d_dataset_path, imgid2info[instance["image_id"]]["file_path"])
-                    instance["K"] = imgid2info[instance["image_id"]]["K"]
+                    instance["image_id"] = ann["image_id"]
+                    instance["category_id"] = CATEGORY_META["thing_dataset_id_to_contiguous_id"][
+                        str(ann["category_id"])
+                    ]
+                    instance["bbox3D_cam"] = ann["bbox3D_cam"]
+                    instance["category_name"] = ann["category_name"]
+                    instance["image_path"] = os.path.join(omni3d_dataset_path, imgid2info[ann["image_id"]]["file_path"])
+                    instance["K"] = imgid2info[ann["image_id"]]["K"]
+                    instance["width"] = imgid2info[ann["image_id"]]["width"]
+                    instance["height"] = imgid2info[ann["image_id"]]["height"]
                     instance["dataset_name"] = dataset_name
                     instance["score"] = 1.0
+                    instance["cache_id"] = cache_id
                     data_dict[f"{oracle_2d}-{dataset_name}"].append(instance)
                     total_regions += 1
                     cache_id += 1
 
-            print(f"Total regions: {total_regions}")
-            # print(f"Category set: {cat_set}")
+                    if group_by_category:
+                        data_dict_by_image_id_and_category[f"{dataset_source}_{ann['image_id']}-{ann['category_name']}"].append(instance)
 
-        elif oracle_2d == "cube":
-            with open(os.path.join(omni3d_dataset_path, "Omni3D", f"{dataset_name}.json")) as file:
-                gt_anns = json.load(file)
-            imgid2info = {img["id"]: img for img in gt_anns["images"]}
-
-            with open(os.path.join(omni3d_dataset_path, DETANY3D_DATASET_PATHS_CUBE[dataset_name])) as f:
-                dataset = json.load(f)
-            # no need to filter by category because detany3d already filtered by category
-            cache_id = 0
-            for instance in dataset:
-                instance["cache_id"] = cache_id
-                instance["bbox2D"] = xywh_to_xyxy(instance["bbox"])
-                instance["image_path"] = os.path.join(omni3d_dataset_path, imgid2info[instance["image_id"]]["file_path"])
-                instance["K"] = imgid2info[instance["image_id"]]["K"]
-                instance["dataset_name"] = dataset_name
-                # instance["score"] = 1.0
-                data_dict[f"{oracle_2d}-{dataset_name}"].append(instance)
-                total_regions += 1
-                cache_id += 1
-
-        elif oracle_2d == "gdino":
-            with open(os.path.join(omni3d_dataset_path, dataset_pth)) as f:
-                dataset = json.load(f)
-            with open(os.path.join(omni3d_dataset_path, "Omni3D", f"{dataset_name}.json")) as file:
-                gt_anns = json.load(file)
-            imgid2path = {img["id"]: img["file_path"] for img in gt_anns["images"]}
-
-            print(f"Loading {len(dataset)} images from {dataset_name}")
-            for img in tqdm(dataset, total=len(dataset)):
-                im_path = os.path.join(omni3d_dataset_path, imgid2path[img["image_id"]])
-                instances = img["instances"]
-
-                # Filter out low-score instances if too many
-                if len(instances) > 10:
-                    filtered = [ins for ins in instances if ins["score"] >= 0.3]
-                    if not filtered:
-                        filtered = sorted(instances, key=lambda x: x["score"], reverse=True)[:10]
-                else:
-                    filtered = instances
-
-                for ins in filtered:
-                    ins["bbox2D"] = xywh_to_xyxy(ins["bbox"])
-                    ins["image_path"] = im_path
-                    ins["image_id"] = img["image_id"]
-                    ins["K"] = img["K"]
-                    ins["width"] = img["width"]
-                    ins["height"] = img["height"]
-                    ins["dataset_name"] = dataset_name
-                    data_dict[f"{oracle_2d}-{dataset_name}"].append(ins)
-
-                if not filtered:
-                    print(f"No valid instances found for dataset {dataset_name}, image {img['image_id']}")
-
-                total_images += 1
-                total_regions += len(filtered)
-            print(f"Total images: {total_images}")
             print(f"Total regions: {total_regions}")
 
         if group_by_category:
