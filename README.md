@@ -17,14 +17,12 @@ sequence, enabling step-by-step spatial reasoning with dynamically refreshed
 visual cues.
 
 ## Installation
-
-```bash
-./environment_setup.sh ENV
-```
-
 Creates a conda env named `ENV` with everything needed for both the demo and
 the Omni3D evaluation: torch 2.3.0 + cu121, flash-attn, the vendored
 `3rd_party/cubercnn/`, plus PyTorch3D / Detectron2 built from source.
+```bash
+./environment_setup.sh ENV
+```
 
 ## Quick Demo
 
@@ -102,8 +100,6 @@ top-down view). Example from the KITTI run:
 
 ### Reference numbers
 
-Reproduced on the released `gr3d-8b-det3d` checkpoint with `--mode all --oracle-2d gt`:
-
 | Dataset     |   AP3D | AP3D@15 | AP3D@25 | AP3D@50 |   AR3D |
 | ----------- | -----: | ------: | ------: | ------: | -----: |
 | KITTI       | 15.188 |  22.768 |  14.969 |   3.834 | 36.162 |
@@ -113,8 +109,6 @@ Reproduced on the released `gr3d-8b-det3d` checkpoint with `--mode all --oracle-
 | nuScenes    | 17.294 |  24.229 |  17.185 |   5.959 | 32.002 |
 | Hypersim    | 11.205 |  17.108 |  11.975 |   1.559 | 18.240 |
 | **Overall** | **26.06** | **36.07** | **27.68** | **9.11** | **37.38** |
-
-Overall NHD: **7.016** (XY 2.77, Z 5.72, Dims 1.47, Pose 1.37).
 
 ## Citation
 
