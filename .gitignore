@@ -71,3 +71,6 @@ demo/src/
 
 # Demo runtime output
 demo/out/
+
+# Internal CI tooling (license headers, nvscope) — kept upstream, not in release
+CIs/
