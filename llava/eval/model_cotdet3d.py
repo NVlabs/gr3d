@@ -175,7 +175,7 @@ def eval_model(args):
     if args.generation_config is not None:
         generation_config.update(**args.generation_config)
 
-    # CLI flag > OMNI3D_DATA_ROOT env var > configs/eval/omni3d.yaml default.
+    # CLI flag > OMNI3D_DATA_ROOT env var > scripts/v1_5/eval/omni3d.yaml default.
     cfg = load_omni3d_config(omni3d_root_override=args.omni3d_dataset_path)
     omni3d_root = cfg.omni3d_root
 
@@ -290,7 +290,7 @@ if __name__ == "__main__":
         "--omni3d-dataset-path",
         type=str,
         default=None,
-        help="Override Omni3D data root. Falls back to OMNI3D_DATA_ROOT env var or configs/eval/omni3d.yaml.",
+        help="Override Omni3D data root. Falls back to OMNI3D_DATA_ROOT env var or scripts/v1_5/eval/omni3d.yaml.",
     )
     parser.add_argument("--dataset", type=str, required=True,
                         help="Dataset source filter, e.g. KITTI, SUNRGBD, ARKitScenes.")

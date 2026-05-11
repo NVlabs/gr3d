@@ -153,7 +153,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--omni3d-root",
         default=None,
-        help="Override Omni3D data root. Falls back to OMNI3D_DATA_ROOT env var or configs/eval/omni3d.yaml.",
+        help="Override Omni3D data root. Falls back to OMNI3D_DATA_ROOT env var or scripts/v1_5/eval/omni3d.yaml.",
     )
     args = parser.parse_args()
 

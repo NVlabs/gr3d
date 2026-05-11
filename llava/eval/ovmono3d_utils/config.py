@@ -1,4 +1,4 @@
-"""Loader for configs/eval/omni3d.yaml.
+"""Loader for scripts/v1_5/eval/omni3d.yaml.
 
 Resolves ${VAR:default} placeholders against the process environment and
 returns a dataclass holding the absolute paths needed by both stages of the
@@ -13,7 +13,7 @@ from typing import Dict, Optional
 import yaml
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-_DEFAULT_CONFIG = os.path.join(_REPO_ROOT, "configs", "eval", "omni3d.yaml")
+_DEFAULT_CONFIG = os.path.join(_REPO_ROOT, "scripts", "v1_5", "eval", "omni3d.yaml")
 
 _ENV_PATTERN = re.compile(r"\$\{([A-Z_][A-Z0-9_]*)(?::([^}]*))?\}")
 

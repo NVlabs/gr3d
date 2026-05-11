@@ -76,7 +76,7 @@ Once prepared, point the eval at the root either via env var:
 export OMNI3D_DATA_ROOT=/path/to/your/omni3d_data
 ```
 
-…or by editing the default in `configs/eval/omni3d.yaml`. The expected layout
+…or by editing the default in `scripts/v1_5/eval/omni3d.yaml`. The expected layout
 matches the one produced by DATA.md:
 
 ```

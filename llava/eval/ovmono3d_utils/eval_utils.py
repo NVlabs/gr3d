@@ -14,7 +14,7 @@ from scipy.optimize import linear_sum_assignment
 
 MAX_DTS_CROSS_GTS_FOR_IOU3D = 0
 
-# Paths are relative to the omni3d_root configured in configs/eval/omni3d.yaml
+# Paths are relative to the omni3d_root configured in scripts/v1_5/eval/omni3d.yaml
 # (or the OMNI3D_DATA_ROOT env var). Only the keys are used for the @all@gt path;
 # values are joined with omni3d_root in the gdino/cube oracle branches.
 ALL_DATASET_PATHS = {
