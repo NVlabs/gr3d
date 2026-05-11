@@ -6,7 +6,9 @@
 
 ## Method
 
-![GR3D method overview](assets/method.png)
+<p align="center">
+  <img src="assets/method.png" alt="GR3D method overview" width="720">
+</p>
 
 GR3D builds on Region-VLMs by adding streaming region insertion for visual
 Chain-of-Thought reasoning. During CoT, the model repeatedly predicts a region,
@@ -26,38 +28,28 @@ the Omni3D evaluation: torch 2.3.0 + cu121, flash-attn, the vendored
 
 ## Quick Demo
 
-`demo/detect3d.py` is a minimal standalone (non-gradio) script that runs the
-model on a single image with user-supplied intrinsics. Two modes:
+`demo/detect3d.py` runs the model on a single image with user-supplied
+intrinsics. Defaults: `--image demo/demo_image.jpg`,
+`--K "[[529.5,0,365],[0,529.5,265],[0,0,1]]"`.
+Outputs land in `demo/out/visualize/<mode>/<image_id>.jpg`.
 
-**detect** — open-set 3D detection by category. The model streams paired 2D /
-3D boxes for every instance of `<query>` it finds in the image:
+| Mode | Input | Behavior | Example |
+| --- | --- | --- | --- |
+| **`detect`** | `--query <category>` | Open-set 3D detection: streams paired 2D / 3D boxes for every instance of the category. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d detect --query chair` |
+| **`region`** | `--bbox x1,y1,x2,y2` in normalized **[0, 1000]** (Qwen-VL convention) | Region-prompted: returns the 3D box of whatever is inside the bbox; the category is inferred. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d region --bbox 336,255,507,509` |
 
-```bash
-python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d detect --query chair
-```
+Visualization is a 3-panel image (2D boxes / 3D cuboids re-rendered / top-down view):
 
-Output (3-panel: 2D / 3D rendered / top-down):
-
-![detect mode example](assets/demo_detect_chair.jpg)
-
-**region** — region-prompted 3D box prediction. Give it a 2D bbox in
-normalized **[0, 1000]** coordinates (Qwen-VL convention); the model conditions
-on that region (via the `<mask>` token paired with a `Mask("bbox", ...)` media)
-and returns the 3D box of whatever's inside — the category is inferred from the
-region:
-
-```bash
-python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d \
-    region --bbox 336,255,507,509
-```
-
-(The bbox above corresponds to the backpack on the second chair in the demo image:
-absolute pixels `245,135,370,270` on a 730×530 image → `336,255,507,509` in [0, 1000].)
-
-![region mode example](assets/demo_region_backpack.jpg)
-
-Defaults: `--image demo/demo_image.jpg`, `--K "[[529.5,0,365],[0,529.5,265],[0,0,1]]"`.
-Visualizations land in `demo/out/visualize/<mode>/<image_id>.jpg`.
+<table>
+<tr>
+  <td align="center"><b>detect</b> — <code>--query chair</code></td>
+  <td align="center"><b>region</b> — <code>--bbox 336,255,507,509</code> (backpack)</td>
+</tr>
+<tr>
+  <td><img src="assets/demo_detect_chair.jpg" alt="detect mode example"></td>
+  <td><img src="assets/demo_region_backpack.jpg" alt="region mode example"></td>
+</tr>
+</table>
 
 ## Omni3D 3D Detection Evaluation
 
