@@ -42,12 +42,12 @@ Visualization is a 3-panel image (2D boxes / 3D cuboids re-rendered / top-down v
 
 <table>
 <tr>
-  <td align="center"><b>detect</b> — <code>--query chair</code></td>
-  <td align="center"><b>region</b> — <code>--bbox 336,255,507,509</code> (backpack)</td>
+  <td width="50%" align="center"><b>detect</b> — <code>--query chair</code></td>
+  <td width="50%" align="center"><b>region</b> — <code>--bbox 336,255,507,509</code> (backpack)</td>
 </tr>
 <tr>
-  <td><img src="assets/demo_detect_chair.jpg" alt="detect mode example"></td>
-  <td><img src="assets/demo_region_backpack.jpg" alt="region mode example"></td>
+  <td width="50%"><img src="assets/demo_detect_chair.jpg" alt="detect mode example" width="100%"></td>
+  <td width="50%"><img src="assets/demo_region_backpack.jpg" alt="region mode example" width="100%"></td>
 </tr>
 </table>
 
