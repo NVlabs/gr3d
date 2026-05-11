@@ -7,7 +7,7 @@
 ## Method
 
 <p align="center">
-  <img src="assets/method.png" alt="GR3D method overview" width="720">
+  <img src="assets/method.png" alt="GR3D method overview" width="900">
 </p>
 
 GR3D builds on Region-VLMs by adding streaming region insertion for visual
