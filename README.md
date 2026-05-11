@@ -6,9 +6,9 @@
 
 ## Method
 
-<p align="center">
+<div align="center">
   <img src="assets/method.png" alt="GR3D method overview" width="900">
-</p>
+</div>
 
 GR3D builds on Region-VLMs by adding streaming region insertion for visual
 Chain-of-Thought reasoning. During CoT, the model repeatedly predicts a region,
