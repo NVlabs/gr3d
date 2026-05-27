@@ -1,3 +1,42 @@
+Copyright 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+Portions of this codebase are derived from third-party open-source projects
+and carry the copyright of their respective authors. The notices below are
+included here for top-level attribution; per-file copyright headers are
+preserved in the source where present, and a full third-party notices file
+with each component's license text is provided at:
+
+    third_party_dependency.LICENSE
+
+Top-level upstream copyrights preserved within this repository include:
+
+    Copyright (c) An-Chieh Cheng and the SR-3D authors (SR-3D)
+    Copyright 2024 NVIDIA CORPORATION & AFFILIATES (NVILA / VILA)
+    Copyright 2023 Haotian Liu (LLaVA)
+    Copyright 2023 Rohan Taori, Ishaan Gulrajani, Tianyi Zhang,
+                   Yann Dubois, Xuechen Li (Stanford Alpaca)
+    Copyright 2022-2024 The HuggingFace Inc. team and contributors
+    Copyright 2022 EleutherAI and the HuggingFace Inc. team
+    Copyright 2023 DDPO-pytorch authors (Kevin Black), metric-space,
+                   and The HuggingFace Team
+    Copyright 2024 Google AI and The HuggingFace Team (SigLIP)
+    Copyright 2024 The Qwen team, Alibaba Group and the HuggingFace Inc. team
+    Copyright (c) Meta Platforms, Inc. and affiliates (Omni3D / Cube R-CNN)
+    Copyright (c) The OVMono3D authors (UVA Computer Vision Lab)
+    Copyright (c) The EmbodiedScan authors (OpenRobotLab)
+    Copyright (c) Microsoft Corporation (DeepSpeed; long-context-attention port)
+    Copyright Amazon.com, Inc. or its affiliates (DeepSpeed runtime patches)
+    Copyright (c) 2023 OpenGVLab (InternVL)
+    Copyright 2020 Ross Wightman (timm-derived modules)
+    Copyright (c) 2017-2019 NVIDIA CORPORATION (vendored WebDataset / wids)
+
+All of the above components are redistributed under the Apache License,
+Version 2.0 or a compatible permissive license (BSD-2-Clause, BSD-3-Clause,
+or MIT) as documented in third_party_dependency.LICENSE. The license text
+for the GR3D project itself follows below.
+
+================================================================================
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

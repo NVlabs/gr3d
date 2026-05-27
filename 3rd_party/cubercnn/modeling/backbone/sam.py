@@ -1,3 +1,8 @@
+# This file is vendored from OVMono3D
+# (https://github.com/UVA-Computer-Vision-Lab/ovmono3d),
+# licensed under the Apache License, Version 2.0.
+# SPDX-License-Identifier: Apache-2.0
+
 from detectron2.layers import ShapeSpec
 from detectron2.modeling.backbone import Backbone
 from detectron2.modeling.backbone.build import BACKBONE_REGISTRY

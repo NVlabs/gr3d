@@ -139,12 +139,26 @@ top-down view). Example from the KITTI run:
 }
 ```
 
+## Contributing
+
+This project is not allowing contributions at this time.
+
+## License
+
+GR3D is released under the [Apache License 2.0](LICENSE). Per-component
+third-party notices and license texts are provided in
+[third_party_dependency.LICENSE](third_party_dependency.LICENSE).
+
 ## Acknowledgements
 
-This project is built upon several great open-source efforts:
-[NVILA](https://github.com/NVlabs/VILA),
+This project is built upon several great open-source efforts. Its primary
+basis is [SR-3D](https://github.com/AnjieCheng/SR-3D), which is itself
+derived from [NVILA](https://github.com/NVlabs/VILA); the GR3D model
+weights are directly loadable by SR-3D. Other projects whose code or
+ideas are incorporated include:
 [Omni3D](https://github.com/facebookresearch/omni3d),
+[OVMono3D](https://uva-computer-vision-lab.github.io/ovmono3d/),
+[EmbodiedScan](https://github.com/OpenRobotLab/EmbodiedScan),
 [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL),
-[VST](https://github.com/Yangr116/VST),
-[OVMono3D](https://uva-computer-vision-lab.github.io/ovmono3d/), and
+[VST](https://github.com/Yangr116/VST), and
 [DetAny3D](https://github.com/OpenDriveLab/DetAny3D).

@@ -1,3 +1,5 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates
+
 from .densenet import * 
 from .mnasnet import * 
 from .resnet import * 
