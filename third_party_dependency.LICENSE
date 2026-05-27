@@ -194,7 +194,6 @@ are reproduced once in Section 3.
   huggingface_hub               Apache-2.0
   hydra-core                    MIT
   iopath                        MIT
-  Levenshtein                   GPL-2.0-or-later (transitive; see notes)
   loguru                        MIT
   markdown2                     MIT
   ninja                         Apache-2.0
@@ -213,7 +212,6 @@ are reproduced once in Section 3.
   pytest                        MIT
   pytorch3d                     BSD-3-Clause (with patent grant)
   pytorchvideo                  Apache-2.0
-  pywsd                         MIT
   pyyaml                        MIT
   ray                           Apache-2.0
   requests                      Apache-2.0
@@ -244,10 +242,6 @@ are reproduced once in Section 3.
 
 Notes
 -----
-* `Levenshtein` is an optional eval-time dependency. The PyPI package
-  `python-Levenshtein` is GPL-2.0-or-later; if this licensing is unacceptable
-  for downstream consumers, substitute the API-compatible MIT-licensed
-  `rapidfuzz` package.
 * `pycocotools` is BSD 2-Clause (Simplified BSD).
 * `pytorch3d` is BSD-3-Clause with an additional patent grant from Meta.
 * `flash-attn` source is BSD-3-Clause; pre-built CUDA wheels are distributed
