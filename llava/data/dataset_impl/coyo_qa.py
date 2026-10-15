@@ -84,6 +84,12 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
         training_args: TrainingArguments,
         n_samples_per_idx=4,
     ):
+        caption_choice = getattr(data_args, "caption_choice", None) or os.environ.get("COYO_QA_CAPTION_DIRS")
+        caption_dirs = (
+            [osp.expanduser(path) for path in caption_choice.split("+") if path] if caption_choice else []
+        )
+        if not caption_dirs:
+            raise ValueError("Set the dataset's caption_choice or COYO_QA_CAPTION_DIRS to the supplemental QA directories.")
         super().__init__(
             data_path=data_path,
             image_folder=image_folder,
@@ -92,10 +98,7 @@ class LazyCoyoWebQADataset(LazyCoyoWebDataset):
             training_args=training_args,
             n_samples_per_idx=n_samples_per_idx,
         )
-        if getattr(data_args, "caption_choice", None) is None:
-            self.caption_choice = "/home/ligengz/workspace/coyo-25m-recap"
-        else:
-            self.caption_choice = data_args.caption_choice.split("+")
+        self.caption_choice = caption_dirs
         print(f"Current caption choice: {self.caption_choice}.")
 
     def __getitem__(self, i) -> Dict[str, torch.Tensor]:

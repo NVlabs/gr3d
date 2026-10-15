@@ -119,7 +119,6 @@ def _extract_image(image: Union[Image, PIL.Image.Image]) -> PIL.Image.Image:
 #     return rgb_img
 
 def _extract_depth(depth: Union[Depth, PIL.Image.Image]) -> np.ndarray:
-    # sample: /lustre/fs12/portfolios/nvr/users/xiaolwang/project/SVILA/Aero/data/v0/llava_1_5_mm_align/depth/GCC_train_001666330.png
     if isinstance(depth, Depth):
         if depth.path.startswith("http://") or depth.path.startswith("https://"):
             depth = PIL.Image.open(requests.get(depth.path, stream=True).raw)

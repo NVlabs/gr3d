@@ -14,27 +14,35 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import argparse
 import json
 import os
 
-video_json_path = "/lustre/fsw/portfolios/nvr/projects/nvr_aialgo_robogptagent/loragen_workspace/video_datasets_v2/activitynet-qa/train-processed-filtered.json"
-video_output_json_path = "/lustre/fsw/portfolios/nvr/projects/nvr_aialgo_robogptagent/loragen_workspace/video_datasets_v2/activitynet-qa/train-processed-filtered-v2.json"
-video_dir = "/lustre/fsw/portfolios/nvr/projects/nvr_aialgo_robogptagent/loragen_workspace/video_datasets/Video_ChatGPT/activitynet_videos"
 
-video_json = json.load(open(video_json_path))
+def filter_videos(video_json_path, video_output_json_path, video_dir):
+    with open(video_json_path) as source:
+        video_json = json.load(source)
 
-output_list = []
-processed_files = 0
-for video in video_json:
-    print(f"Processing {processed_files} files")
-    processed_files += 1
-    if "video" in video.keys():
-        path = os.path.join(video_dir, video["video"])
-    else:
-        path = os.path.join(video_dir, video["id"] + ".mp4")
-    if os.path.isfile(path) and os.path.getsize(path) > 100 * 1024:
-        output_list.append(video)
-print(f"Num original videos: {len(video_json)}")
-print(f"Num new videos: {len(output_list)}")
+    output_list = []
+    for processed_files, video in enumerate(video_json):
+        print(f"Processing {processed_files} files")
+        if "video" in video:
+            path = os.path.join(video_dir, video["video"])
+        else:
+            path = os.path.join(video_dir, video["id"] + ".mp4")
+        if os.path.isfile(path) and os.path.getsize(path) > 100 * 1024:
+            output_list.append(video)
+    print(f"Num original videos: {len(video_json)}")
+    print(f"Num new videos: {len(output_list)}")
 
-json.dump(output_list, open(video_output_json_path, "w"))
+    with open(video_output_json_path, "w") as output:
+        json.dump(output_list, output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Keep videos whose files are larger than 100 KiB.")
+    parser.add_argument("--input", required=True, help="Input video annotation JSON")
+    parser.add_argument("--output", required=True, help="Destination for the filtered annotation JSON")
+    parser.add_argument("--video-dir", required=True, help="Directory containing the video files")
+    args = parser.parse_args()
+    filter_videos(args.input, args.output, args.video_dir)

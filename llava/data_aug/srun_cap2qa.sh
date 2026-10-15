@@ -1,45 +1,49 @@
-# huggingface-cli download Efficient-Large-Model/coyo-25m-recap --local-dir coyo-25m-recap --repo-type dataset --local-dir-use-symlinks False --resume-download
-JOBS_LIMIT=${1:-32}  # Set your limit here
-# model_id=NousResearch/Llama-2-13b-chat-hf
-# model_id=google/gemma-7b-it
-# task="cap2qa"
-task="rephrase"
+#!/usr/bin/env bash
 
-for f in /home/ligengz/workspace/coyo-25m-recap/*.json; do
-  while [ $(jobs -rp | wc -l) -ge $JOBS_LIMIT ]; do
+# Usage: bash llava/data_aug/srun_cap2qa.sh [job_limit] [caption_directory]
+# huggingface-cli download Efficient-Large-Model/coyo-25m-recap --local-dir coyo-25m-recap --repo-type dataset
+JOBS_LIMIT=${1:-32}
+data_dir=${2:-${CAPTION_DATA_DIR:-coyo-25m-recap}}
+task=${TASK:-rephrase}
+log_dir=${LOG_DIR:-slurm-logs/dev-$task}
+
+if ! [[ "$JOBS_LIMIT" =~ ^[1-9][0-9]*$ ]]; then
+  echo "job_limit must be a positive integer." >&2
+  exit 2
+fi
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT to your Slurm account}"
+: "${SLURM_PARTITION:?Set SLURM_PARTITION to your Slurm partition(s)}"
+
+shopt -s nullglob
+files=("$data_dir"/*.json)
+if [ "${#files[@]}" -eq 0 ]; then
+  echo "No caption JSON files found in $data_dir." >&2
+  exit 2
+fi
+mkdir -p "$log_dir"
+
+run_caption_job() {
+  local f=$1 model_id=$2
+  shift 2
+  local fname=${f##*/} model=${model_id##*/}
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS_LIMIT" ]; do
     sleep 1
   done
-
-  model_id="mistralai/Mistral-7B-Instruct-v0.2"
-  fname=$(echo $f | rev | cut -d "/" -f 1 | rev)
-  model=$(echo $model_id | cut -d "/" -f 2)
-  # Replace this with your actual command
-  echo "[$model_id] Processing $task on $f and running jobs $(jobs -rp | wc -l)"; \
-  srun --label -A $SLURM_ACCOUNT -N 1 \
-    -p $SLURM_PARTITION,batch_singlenode \
+  echo "[$model_id] Processing $task on $f"
+  srun --label -A "$SLURM_ACCOUNT" -N 1 \
+    -p "$SLURM_PARTITION" \
     -t 4:00:00 \
-    -J vila:cap2qa-$fname-$model --gpus-per-node 8 --exclusive \
-    -e slurm-logs/dev-$task/$fname-$model.err \
-    -o slurm-logs/dev-$task/$fname-$model.out \
-    torchrun --nproc-per-node 8 llava/data_aug/caption2qa.py --data_path=$f --task=$task --model_id=$model_id &
+    -J "vila:cap2qa-$fname-$model" --gpus-per-node 8 --exclusive \
+    -e "$log_dir/$fname-$model.err" \
+    -o "$log_dir/$fname-$model.out" \
+    torchrun --nproc-per-node 8 llava/data_aug/caption2qa.py \
+    --data_path="$f" --task="$task" --model_id="$model_id" "$@" &
+}
 
-  # model_id="mit-han-lab/Meta-Llama-3-70B-Instruct"
-  # model_id="/home/ligengz/downloads/Meta-Llama-3-70B-Instruct"
-  model_id="deepseek-ai/deepseek-llm-67b-chat"
-
-for model_id in "deepseek-ai/deepseek-llm-67b-chat" "mit-han-lab/Meta-Llama-3-70B-Instruct"; do
-  fname=$(echo $f | rev | cut -d "/" -f 1 | rev)
-  model=$(echo $model_id | cut -d "/" -f 2)
-  # Replace this with your actual command
-  echo "[$model_id] Processing $task on $f and running jobs $(jobs -rp | wc -l)"; \
-  srun --label -A $SLURM_ACCOUNT -N 1 \
-    -p $SLURM_PARTITION,batch_singlenode \
-    -t 4:00:00 \
-    -J vila:cap2qa-$fname-$model --gpus-per-node 8 --exclusive \
-    -e slurm-logs/dev-$task/$fname-$model.err \
-    -o slurm-logs/dev-$task/$fname-$model.out \
-    torchrun --nproc-per-node 8 llava/data_aug/caption2qa.py --data_path=$f --task=$task --model_id=$model_id --load_in_4bit=True &
-done
-
+for f in "${files[@]}"; do
+  run_caption_job "$f" "mistralai/Mistral-7B-Instruct-v0.2"
+  for model_id in "deepseek-ai/deepseek-llm-67b-chat" "mit-han-lab/Meta-Llama-3-70B-Instruct"; do
+    run_caption_job "$f" "$model_id" --load_in_4bit=True
+  done
 done
 wait

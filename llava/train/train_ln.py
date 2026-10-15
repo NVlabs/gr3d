@@ -380,7 +380,7 @@ class DPODataset(Dataset):
             'prompt': 'Is there a snowman wearing a green scarf and hat in the background?',
             'chosen': 'No, there is no snowman wearing a green scarf and hat in the background of the image. The image features a person ...',
             'rejected': 'No, there is no snowman in the background.',
-            'image_path': '/mnt/bn/liangkeg/data/ruohongz/dpo_data/dpo_images/LRVInstruction-000000009569.jpg',
+            'image_path': '/path/to/dpo_images/LRVInstruction-000000009569.jpg',
             'image_name': 'LRVInstruction-000000009569.jpg'
         }
         """

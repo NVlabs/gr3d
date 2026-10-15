@@ -208,11 +208,13 @@ class LazyImageTextWebDataset(Dataset):
 
 
 if __name__ == "__main__":
-    # nvcode: on
-    data_path = "/home/ligengz/dataset/clip-5m/data"
-    # nvcode: off
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Inspect records in a WebDataset directory.")
+    parser.add_argument("data_path", help="Directory containing the WebDataset shards")
+    args = parser.parse_args()
     dst = VILAWebDataset(
-        data_path=osp.abspath(data_path),
+        data_path=osp.abspath(osp.expanduser(args.data_path)),
     )
     # print(dst[0])
     for idx, data in enumerate(dst):

@@ -390,7 +390,7 @@ class DPODataset(Dataset):
             'prompt': 'Is there a snowman wearing a green scarf and hat in the background?',
             'chosen': 'No, there is no snowman wearing a green scarf and hat in the background of the image. The image features a person ...',
             'rejected': 'No, there is no snowman in the background.',
-            'image_path': '/mnt/bn/liangkeg/data/ruohongz/dpo_data/dpo_images/LRVInstruction-000000009569.jpg',
+            'image_path': '/path/to/dpo_images/LRVInstruction-000000009569.jpg',
             'image_name': 'LRVInstruction-000000009569.jpg'
         }
         """
@@ -443,9 +443,8 @@ def train():
             from one_logger_utils.huggingface import TimeEventCallback, hook_trainer_cls
         except ImportError as e:
             logging.warning(
-                f"""one_logger_utils is not installed. Please install it to use one_logger.
-                            Please install via `pip install --index-url=https://sc-hw-artf.nvidia.com/artifactory/api/pypi/hwinf-mlwfo-pypi/simple --upgrade one-logger-utils
-`"""
+                "one_logger_utils is required when --use_one_logger is enabled. "
+                "Install it in your environment or disable --use_one_logger."
             )
             raise e
         batch_size = os.environ.get("GLOBAL_TRAIN_BATCH_SIZE", 16)

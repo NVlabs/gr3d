@@ -114,9 +114,10 @@ def build_dataset(
             try:
                 name, subset_choice = name.split("@")
                 slice_subset = True
-                slice_folder = os.environ.get(
-                    "VILA_SLICE_FOLDER", "/home/ligengz/workspace/dataset-curation/filter_index"
-                )
+                slice_folder = os.environ.get("VILA_SLICE_FOLDER")
+                if not slice_folder:
+                    raise ValueError("Set VILA_SLICE_FOLDER to the directory containing dataset subset indices.")
+                slice_folder = osp.expanduser(slice_folder)
             except ValueError as e:
                 logger.warning(f"failed on {name}")
                 raise e
