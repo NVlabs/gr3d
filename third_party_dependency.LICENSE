@@ -2,12 +2,15 @@
 GR3D — Third-Party Software Notices and Attributions
 ================================================================================
 
-The GR3D project is released under the Apache License, Version 2.0; see the
+The GR3D source code is released under the Apache License, Version 2.0; see the
 top-level LICENSE file. This file enumerates the open-source software whose
 source is incorporated in this repository or which GR3D depends on at runtime,
 together with the copyright notice and license that govern each component.
 The full text of every distinct license referenced below is reproduced in
 Section 3.
+
+Example photographs have separate source terms; see IMAGE_NOTICES.md for
+their sources, attributions, and modifications.
 
 Per-file copyright/license headers are retained in every adopted source file.
 Where NVIDIA modified a third-party file, the original copyright and license

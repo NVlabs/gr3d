@@ -145,9 +145,12 @@ This project is not allowing contributions at this time.
 
 ## License
 
-GR3D is released under the [Apache License 2.0](LICENSE). Per-component
+GR3D source code is released under the [Apache License 2.0](LICENSE). Per-component
 third-party notices and license texts are provided in
 [third_party_dependency.LICENSE](third_party_dependency.LICENSE).
+
+Example photographs retain their original dataset terms. Their sources,
+attributions, and modifications are documented in [IMAGE_NOTICES.md](IMAGE_NOTICES.md).
 
 ## Acknowledgements
 
