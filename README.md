@@ -30,28 +30,20 @@ the Omni3D evaluation: torch 2.3.0 + cu121, flash-attn, the vendored
 
 ## Quick Demo
 
-`demo/detect3d.py` runs the model on a single image with user-supplied
-intrinsics. Defaults: `--image demo/demo_image.jpg`,
-`--K "[[529.5,0,365],[0,529.5,265],[0,0,1]]"`.
+`demo/detect3d.py` runs the model on an image you provide. Both `--image`
+and `--K` are required. Pass the matching camera intrinsics as a 3x3 JSON
+matrix, `[[fx,0,cx],[0,fy,cy],[0,0,1]]`.
 Outputs land in `demo/out/visualize/<mode>/<image_id>.jpg`.
+
+The commands below use an illustrative intrinsic matrix; replace it with
+the calibration for your image, and choose a query or region for that image.
 
 | Mode | Input | Behavior | Example |
 | --- | --- | --- | --- |
-| **`detect`** | `--query <category>` | Open-set 3D detection: streams paired 2D / 3D boxes for every instance of the category. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d detect --query chair` |
-| **`region`** | `--bbox x1,y1,x2,y2` in normalized **[0, 1000]** (Qwen-VL convention) | Region-prompted: returns the 3D box of whatever is inside the bbox; the category is inferred. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d region --bbox 336,255,507,509` |
+| **`detect`** | `--query <category>` | Open-set 3D detection: streams paired 2D / 3D boxes for every instance of the category. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d --image /path/to/image.jpg --K '[[600,0,320],[0,600,240],[0,0,1]]' detect --query chair` |
+| **`region`** | `--bbox x1,y1,x2,y2` in normalized **[0, 1000]** (Qwen-VL convention) | Region-prompted: returns the 3D box of whatever is inside the bbox; the category is inferred. | `python demo/detect3d.py --model-path /path/to/gr3d-8b-det3d --image /path/to/image.jpg --K '[[600,0,320],[0,600,240],[0,0,1]]' region --bbox 100,100,500,500` |
 
-Visualization is a 3-panel image (2D boxes / 3D cuboids re-rendered / top-down view):
-
-<table>
-<tr>
-  <td width="50%" align="center"><b>detect</b> — <code>--query chair</code></td>
-  <td width="50%" align="center"><b>region</b> — <code>--bbox 336,255,507,509</code> (backpack)</td>
-</tr>
-<tr>
-  <td width="50%"><img src="assets/demo_detect_chair.jpg" alt="detect mode example" width="100%"></td>
-  <td width="50%"><img src="assets/demo_region_backpack.jpg" alt="region mode example" width="100%"></td>
-</tr>
-</table>
+Visualization is a 3-panel image (2D boxes / 3D cuboids re-rendered / top-down view).
 
 ## Omni3D 3D Detection Evaluation
 

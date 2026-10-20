@@ -19,17 +19,17 @@
 Two modes:
 
   detect  — open-set 3D detection by category:
-            python demo/detect3d.py --model-path <ckpt> detect --query chair
+            python demo/detect3d.py --model-path <ckpt> --image <image> --K '<matrix>' detect --query chair
 
   region  — region-prompted 3D box prediction. Pass a 2D bbox in
             normalized [0, 1000] coordinates (Qwen-VL style); the model
             outputs the 3D box of whatever lies inside that bbox
             (category is inferred from the region):
-            python demo/detect3d.py --model-path <ckpt> region --bbox 336,255,507,509
+            python demo/detect3d.py --model-path <ckpt> --image <image> --K '<matrix>' region --bbox 100,100,500,500
 
-Both modes default to demo/demo_image.jpg with the intrinsics provided in
-DEFAULT_K. The visualization (3-panel: 2D boxes / 3D rendered / top-down)
-is written to demo/out/visualize/<mode>/<image_id>.jpg.
+Both modes require your image and its camera intrinsics as a 3x3 JSON matrix
+via --image and --K. The visualization (3-panel: 2D boxes / 3D rendered /
+top-down) is written to demo/out/visualize/<mode>/<image_id>.jpg.
 """
 
 import argparse
@@ -88,17 +88,15 @@ def parse_3d_only(text, K):
         })
     return out
 
-DEFAULT_IMAGE_PATH = os.path.join(os.path.dirname(__file__), "demo_image.jpg")
-DEFAULT_K = [[529.5, 0.0, 365.0], [0.0, 529.5, 265.0], [0.0, 0.0, 1.0]]
 DEFAULT_OUT_DIR = os.path.join(os.path.dirname(__file__), "out")
 
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model-path", required=True)
-    p.add_argument("--image", default=DEFAULT_IMAGE_PATH)
-    p.add_argument("--K", default=json.dumps(DEFAULT_K),
-                   help="Camera intrinsics as a 3x3 JSON list. Defaults to the SUN RGB-D-style intrinsics provided for the bundled demo image.")
+    p.add_argument("--image", required=True, help="Path to your input image.")
+    p.add_argument("--K", required=True,
+                   help="Camera intrinsics for your image as a 3x3 JSON list.")
     p.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
     p.add_argument("--conv-mode", default="auto")
     p.add_argument("--max-new-tokens", type=int, default=128)
