@@ -102,6 +102,12 @@ top-down view). Example from the KITTI run:
 
 ![Example evaluation visualization](assets/4948.jpg)
 
+KITTI image `002479.png`, with GR3D prediction overlays and a top-down visualization.
+Credit: Andreas Geiger, Philip Lenz, Christoph Stiller, and Raquel Urtasun / the KITTI project.
+This visualization is licensed separately under
+[CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), for noncommercial use.
+See [KITTI's source terms](https://www.cvlibs.net/datasets/kitti/) and [image notices](IMAGE_NOTICES.md).
+
 ### Reference numbers
 
 | Dataset     |   AP3D | AP3D@15 | AP3D@25 | AP3D@50 |   AR3D |

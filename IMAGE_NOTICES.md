@@ -23,6 +23,9 @@ Source: [The KITTI Vision Benchmark Suite](https://www.cvlibs.net/datasets/kitti
 object detection training image `002479.png` (Omni3D KITTI test image ID 4948).
 Credit: Andreas Geiger, Philip Lenz, Christoph Stiller, and Raquel Urtasun / the KITTI project.
 
+Object-detection benchmark reference: Andreas Geiger, Philip Lenz, and Raquel Urtasun,
+*Are we ready for Autonomous Driving? The KITTI Vision Benchmark Suite*, CVPR 2012.
+
 License: [Creative Commons Attribution-NonCommercial-ShareAlike 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
 ([legal code](https://creativecommons.org/licenses/by-nc-sa/3.0/legalcode)).
 The image has been modified with GR3D prediction overlays and a top-down visualization.
