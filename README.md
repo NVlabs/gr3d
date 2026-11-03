@@ -90,15 +90,7 @@ inference (stage 1, `llava/eval/model_cotdet3d.py`) and then scoring via
 Per-image visualizations are written to
 `runs/eval/<MODEL_NAME>/cotdet3d_fixed/gt_all/visualize/<DATASET>/<image_id>.jpg`
 (three-panel: 2D boxes on the raw image, 3D cuboids rendered back into the image,
-top-down view). Example from the KITTI run:
-
-![Example evaluation visualization](assets/4948.jpg)
-
-KITTI image `002479.png`, with GR3D prediction overlays and a top-down visualization.
-Credit: Andreas Geiger, Philip Lenz, Christoph Stiller, and Raquel Urtasun / the KITTI project.
-This visualization is licensed separately under
-[CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), for noncommercial use.
-See [KITTI's source terms](https://www.cvlibs.net/datasets/kitti/) and [image notices](IMAGE_NOTICES.md).
+top-down view).
 
 ### Reference numbers
 
@@ -146,9 +138,6 @@ This project is not allowing contributions at this time.
 GR3D source code is released under the [Apache License 2.0](LICENSE). Per-component
 third-party notices and license texts are provided in
 [third_party_dependency.LICENSE](third_party_dependency.LICENSE).
-
-Example photographs retain their original dataset terms. Their sources,
-attributions, and modifications are documented in [IMAGE_NOTICES.md](IMAGE_NOTICES.md).
 
 ## Acknowledgements
 
