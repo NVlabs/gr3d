@@ -1,7 +1,7 @@
 # Grounded 3D-Aware Spatial Vision-Language Modeling (CVPR'26)
 [![website](https://img.shields.io/badge/website-6DE1D2?style=for-the-badge&logo=safari&labelColor=555555)](https://www.anjiecheng.me/gr3d)
 [![Arxiv](https://img.shields.io/badge/Arxiv-F75A5A?style=for-the-badge&logo=arxiv&labelColor=555555)]()
-[![Huggingface](https://img.shields.io/badge/Huggingface-FFD63A?style=for-the-badge&logo=huggingface&labelColor=555555)]()
+<!-- [![Huggingface](https://img.shields.io/badge/Huggingface-FFD63A?style=for-the-badge&logo=huggingface&labelColor=555555)]() -->
 <!-- [![License](https://img.shields.io/badge/-Apache%202.0-6de198?style=for-the-badge&logo=apache&labelColor=555555)](https://opensource.org/licenses/Apache-2.0) -->
 
 <div align="center">
@@ -20,12 +20,30 @@ extracts its visual embedding, and reinserts a region token into the text
 sequence, enabling step-by-step spatial reasoning with dynamically refreshed
 visual cues.
 
+## Model Checkpoints
+
+Due to legal restrictions, we are unable to release the GR3D model checkpoints.
+If you need details on training GR3D from scratch, please contact
+An-Chieh Cheng ([a8cheng@ucsd.edu](mailto:a8cheng@ucsd.edu)).
+
 ## Installation
 Creates a conda env named `ENV` with everything needed for both the demo and
 the Omni3D evaluation: torch 2.3.0 + cu121, flash-attn, the vendored
 `3rd_party/cubercnn/`, plus PyTorch3D / Detectron2 built from source.
 ```bash
 ./environment_setup.sh ENV
+```
+
+## Training
+
+`scripts/v1_5/train/gr3d_sft.sh` is an example launch script for the region-CoT
+SFT stage. Register your datasets in `llava/data/registry/datasets/default.yaml`
+(e.g. as `llava.data.LLaVADataset` entries with `data_path`, `media_dir` and
+`depth_dir`), then pass the init checkpoint, a `+`-joined data mixture and an
+output directory:
+
+```bash
+bash scripts/v1_5/train/gr3d_sft.sh /path/to/init_checkpoint your_dataset_a+your_dataset_b runs/train/gr3d-8b
 ```
 
 ## Quick Demo
